@@ -20,3 +20,8 @@ rad.json
 *.flf
 #Test results file
 TestResults.xml
+# skip __pycache__ in all subdirectories
+**/__pycache__/
+
+# skip tts samples
+*.wav
