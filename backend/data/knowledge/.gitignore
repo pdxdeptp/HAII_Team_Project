@@ -1,0 +1,2 @@
+# Optional local overrides (keep defaults in kitchen_snippets.json committed)
+local_*.json

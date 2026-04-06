@@ -1,0 +1,101 @@
+{
+  "version": 2,
+  "zh": {
+    "recipe_title": "家常豆角焖面",
+    "steps": [
+      {
+        "label": "准备食材",
+        "duration_min": 10,
+        "notes": "豆角洗净撕掉老筋折成段；五花肉切薄片；葱姜切丝，大蒜切末备用。"
+      },
+      {
+        "label": "煸炒五花肉",
+        "duration_min": 5,
+        "notes": "锅中倒入少许油，放入五花肉片中小火煸炒至出油且表面微焦。"
+      },
+      {
+        "label": "炒制豆角",
+        "duration_min": 3,
+        "notes": "放入葱丝和姜丝爆香，倒入豆角大火翻炒至颜色变深绿。"
+      },
+      {
+        "label": "调味与加水",
+        "duration_min": 5,
+        "notes": "加入生抽、老抽、蚝油、盐和白糖翻炒均匀。倒入温水没过豆角，大火烧开。此时盛出一小碗汤汁备用。"
+      },
+      {
+        "label": "铺面焖煮",
+        "duration_min": 10,
+        "notes": "将面条均匀地铺在豆角上，盖上锅盖，转中小火焖煮，利用水蒸气将面条焖熟。"
+      },
+      {
+        "label": "收汁拌匀",
+        "duration_min": 3,
+        "notes": "观察锅内汤汁快干时，沿锅边淋入刚才留出的汤汁，撒上蒜末，用筷子快速将面条与豆角翻拌均匀即可。"
+      }
+    ],
+    "ingredients": [
+      "生面条（手擀面最佳） 400克",
+      "豆角（四季豆） 300克",
+      "五花肉 150克",
+      "大蒜 4瓣",
+      "生姜 2片",
+      "大葱 1段",
+      "生抽 2汤匙",
+      "老抽 1汤匙",
+      "蚝油 1汤匙",
+      "盐 适量",
+      "白糖 少许",
+      "温水 适量"
+    ]
+  },
+  "en": {
+    "recipe_title": "Home-style Braised Noodles with Green Beans",
+    "steps": [
+      {
+        "label": "Prepare ingredients",
+        "duration_min": 10,
+        "notes": "Wash the green beans, remove the tough strings, and break them into sections. Slice the pork belly thinly. Julienne the scallion and ginger, and mince the garlic for later use."
+      },
+      {
+        "label": "Sauté the pork belly",
+        "duration_min": 5,
+        "notes": "Add a little oil to the wok. Put in the pork belly slices and stir-fry over medium-low heat until the fat renders and the surface is slightly browned."
+      },
+      {
+        "label": "Stir-fry the green beans",
+        "duration_min": 3,
+        "notes": "Add the scallion and ginger and sauté until fragrant. Pour in the green beans and stir-fry over high heat until the color turns dark green."
+      },
+      {
+        "label": "Season and add water",
+        "duration_min": 5,
+        "notes": "Add light soy sauce, dark soy sauce, oyster sauce, salt, and sugar, and stir-fry evenly. Pour in warm water until the green beans are submerged and bring to a boil. At this point, scoop out a small bowl of the broth and set aside."
+      },
+      {
+        "label": "Layer noodles and braise",
+        "duration_min": 10,
+        "notes": "Spread the noodles evenly over the green beans. Cover the lid and simmer over medium-low heat, using the steam to braise the noodles until cooked."
+      },
+      {
+        "label": "Reduce sauce and mix",
+        "duration_min": 3,
+        "notes": "When the broth in the pot is nearly evaporated, drizzle the reserved broth along the edges of the pot. Sprinkle with minced garlic and use chopsticks to quickly toss and mix the noodles and green beans evenly."
+      }
+    ],
+    "ingredients": [
+      "400g Fresh noodles (hand-pulled noodles preferred)",
+      "300g Green beans (string beans)",
+      "150g Pork belly",
+      "4 cloves Garlic",
+      "2 slices Ginger",
+      "1 section Scallion",
+      "2 tbsp Light soy sauce",
+      "1 tbsp Dark soy sauce",
+      "1 tbsp Oyster sauce",
+      "Salt, to taste",
+      "Sugar, a pinch",
+      "Warm water, as needed"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cooking-assistant-backend"
+version = "0.1.0"
+description = "Cooking Assistant API + LangGraph"
+requires-python = ">=3.11"
+dependencies = [
+  "fastrtc",
+  "langgraph",
+  "langchain-core",
+  "langsmith",
+  "google-genai",
+  "python-dotenv",
+  "httpx",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "pytest-asyncio",
+  "langgraph-cli[inmem]",
+]
+
+[tool.setuptools.packages.find]
+include = ["cooking_agent*"]

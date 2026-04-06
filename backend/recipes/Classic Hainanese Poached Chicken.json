@@ -1,0 +1,43 @@
+{
+  "recipe_title": "Classic Hainanese Poached Chicken",
+  "steps": [
+    {
+      "label": "Prepare the chicken",
+      "duration_min": 3,
+      "notes": "Rub the skin with salt to clean and smooth it, then rinse the chicken thoroughly inside and out with cold water."
+    },
+    {
+      "label": "Boil aromatics",
+      "duration_min": 10,
+      "notes": "Fill a large pot with enough water to submerge the chicken. Add ginger and scallions and bring to a rolling boil."
+    },
+    {
+      "label": "Poach the chicken",
+      "duration_min": 30,
+      "notes": "Lower chicken into boiling water by the neck. Lift and submerge 3 times to equalize temperature, then simmer on low for 20 minutes. Turn off heat and let soak for 10 minutes."
+    },
+    {
+      "label": "Ice bath shock",
+      "duration_min": 10,
+      "notes": "Immediately move the chicken into a large bowl of ice water for 10 minutes. This stops the cooking and gives the skin a firm, jelly-like texture."
+    },
+    {
+      "label": "Glaze and rest",
+      "duration_min": 5,
+      "notes": "Remove the chicken from the ice bath and pat dry. Rub the entire surface with sesame oil to prevent the skin from drying out."
+    },
+    {
+      "label": "Carve and serve",
+      "duration_min": 10,
+      "notes": "Chop the chicken into bite-sized pieces and serve with ginger-scallion oil or chili sauce."
+    }
+  ],
+  "ingredients": [
+    "1 whole chicken (about 1.5kg)",
+    "2 tablespoons coarse salt",
+    "50g ginger, sliced",
+    "3 stalks scallions, knotted",
+    "1 tablespoon sesame oil",
+    "Large bowl of ice and water"
+  ]
+}

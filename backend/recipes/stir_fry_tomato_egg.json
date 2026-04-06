@@ -1,0 +1,11 @@
+{
+  "recipe_title": "番茄炒蛋",
+  "ingredients": ["鸡蛋", "番茄", "盐", "糖", "葱", "油"],
+  "steps": [
+    { "label": "打蛋搅匀", "duration_min": 2, "notes": "加少许盐或料酒去腥" },
+    { "label": "番茄切块", "duration_min": 3 },
+    { "label": "热油爆香葱", "duration_min": 1, "notes": "中小火避免葱糊" },
+    { "label": "混合炒熟", "duration_min": 4 },
+    { "label": "盐糖调味出锅", "duration_min": 1 }
+  ]
+}

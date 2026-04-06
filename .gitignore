@@ -1,0 +1,21 @@
+node_modules/
+dist/
+*.local
+.env
+.env.*
+!.env.example
+backend/.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Local IDE / agent harness (not for team remote)
+.cursor/
+
+# Python build metadata & test caches
+*.egg-info/
+.pytest_cache/
+backend/.pytest_cache/
+
+# LangGraph local checkpoint store
+backend/.langgraph_api/

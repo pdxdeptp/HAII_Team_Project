@@ -1,0 +1,99 @@
+{
+  "version": 2,
+  "zh": {
+    "recipe_title": "经典葱爆羊肉",
+    "steps": [
+      {
+        "label": "腌制羊肉",
+        "duration_min": 15,
+        "notes": "将羊肉片与生抽、料酒、玉米淀粉和白胡椒粉混合。静置以使肉质更嫩。"
+      },
+      {
+        "label": "准备葱和佐料",
+        "duration_min": 5,
+        "notes": "以较大的角度斜切葱段，以增加表面积，使其更易入味。"
+      },
+      {
+        "label": "滑炒羊肉",
+        "duration_min": 3,
+        "notes": "在炒锅或大平底锅中用大火加热 2 汤匙油。快速翻炒羊肉，直到刚好变色且不再呈粉红色。盛出备用。"
+      },
+      {
+        "label": "爆香葱和佐料",
+        "duration_min": 2,
+        "notes": "在锅中加入剩余的油。先炒姜和蒜，然后加入葱段。翻炒至葱香味扑鼻但仍保持脆爽。"
+      },
+      {
+        "label": "最后翻炒",
+        "duration_min": 1,
+        "notes": "将羊肉倒回锅中。根据需要加入糖和少许生抽。大火快速翻炒 30 秒，使食材混合均匀。"
+      },
+      {
+        "label": "装盘点缀",
+        "duration_min": 1,
+        "notes": "淋上麻油，趁热立即食用。"
+      }
+    ],
+    "ingredients": [
+      "1 磅切薄片的羊肩肉或羊腿肉",
+      "4 根大葱，斜切成 2 英寸长的段",
+      "2 瓣大蒜，切薄片",
+      "1 英寸新鲜生姜，切丝",
+      "1 汤匙生抽",
+      "1 汤匙绍兴酒或干雪利酒",
+      "1 茶匙玉米淀粉",
+      "1/2 茶匙糖",
+      "1/4 茶匙白胡椒粉",
+      "3 汤匙植物油",
+      "1 茶匙麻油"
+    ]
+  },
+  "en": {
+    "recipe_title": "Classic Scallion Lamb Stir-Fry",
+    "steps": [
+      {
+        "label": "Marinate the Lamb",
+        "duration_min": 15,
+        "notes": "Mix the lamb slices with soy sauce, wine, cornstarch, and white pepper. Let it sit to tenderize the meat."
+      },
+      {
+        "label": "Prepare the Scallions and Aromatics",
+        "duration_min": 5,
+        "notes": "Slice the scallions at a sharp angle to increase surface area for better flavor absorption."
+      },
+      {
+        "label": "Sear the Lamb",
+        "duration_min": 3,
+        "notes": "Heat 2 tablespoons of oil in a wok or large skillet over high heat. Stir-fry the lamb quickly until just browned and no longer pink. Remove and set aside."
+      },
+      {
+        "label": "Stir-fry Scallions and Aromatics",
+        "duration_min": 2,
+        "notes": "Add the remaining oil to the pan. Sauté the ginger and garlic first, then add the scallion segments. Stir-fry until the scallions are fragrant but still crisp."
+      },
+      {
+        "label": "Final Toss",
+        "duration_min": 1,
+        "notes": "Return the lamb to the pan. Add sugar and a splash of soy sauce if needed. Toss everything together over high heat for 30 seconds."
+      },
+      {
+        "label": "Garnish and Serve",
+        "duration_min": 1,
+        "notes": "Drizzle with sesame oil and serve immediately while hot."
+      }
+    ],
+    "ingredients": [
+      "1 lb thinly sliced lamb shoulder or leg",
+      "4 large scallions, cut diagonally into 2-inch segments",
+      "2 cloves garlic, thinly sliced",
+      "1 inch fresh ginger, julienned",
+      "1 tablespoon soy sauce",
+      "1 tablespoon Shaoxing wine or dry sherry",
+      "1 teaspoon cornstarch",
+      "1/2 teaspoon sugar",
+      "1/4 teaspoon ground white pepper",
+      "3 tablespoons vegetable oil",
+      "1 teaspoon sesame oil"
+    ]
+  }
+}
