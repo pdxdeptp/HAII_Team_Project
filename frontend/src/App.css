@@ -1,0 +1,167 @@
+/* —— Cooking Assistant design system —— */
+.app-kitchen {
+  --ka-font-display: 'Fraunces', 'Noto Serif SC', Georgia, serif;
+  --ka-font-ui: 'DM Sans', system-ui, -apple-system, sans-serif;
+
+  --ka-bg0: #f0ebe3;
+  --ka-bg1: #faf7f2;
+  --ka-surface: #fffcfa;
+  --ka-surface-2: #fff8f3;
+  --ka-ink: #1c1917;
+  --ka-ink-soft: #44403c;
+  --ka-muted: #78716c;
+  --ka-muted-2: #a8a29e;
+
+  --ka-accent: #c2410c;
+  --ka-accent-hover: #9a3412;
+  --ka-accent-soft: #fff7ed;
+  --ka-accent-border: #fed7aa;
+
+  --ka-teal: #0d9488;
+  --ka-teal-soft: #ecfdf5;
+  --ka-teal-border: #99f6e4;
+
+  --ka-danger: #b91c1c;
+  --ka-danger-soft: #fef2f2;
+
+  --ka-border: #e7e5e4;
+  --ka-border-strong: #d6d3d1;
+
+  --ka-radius: 18px;
+  --ka-radius-sm: 12px;
+  --ka-shadow: 0 1px 2px rgb(28 25 23 / 0.04),
+    0 12px 40px -12px rgb(28 25 23 / 0.12);
+  --ka-shadow-hover: 0 4px 24px -8px rgb(28 25 23 / 0.18);
+
+  font-family: var(--ka-font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ka-ink-soft);
+  background: var(--ka-bg0);
+  background-image:
+    radial-gradient(ellipse 120% 80% at 50% -20%, rgb(254 215 170 / 0.35), transparent),
+    radial-gradient(ellipse 80% 50% at 100% 50%, rgb(253 230 138 / 0.12), transparent),
+    radial-gradient(ellipse 60% 40% at 0% 80%, rgb(204 251 241 / 0.2), transparent);
+  background-attachment: fixed;
+  min-height: 100vh;
+  padding-bottom: 3rem;
+}
+
+.app-kitchen * {
+  box-sizing: border-box;
+}
+
+.app-kitchen-topbar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 200;
+  padding: 1rem 1.25rem;
+}
+
+.app-lang-btn {
+  font-family: var(--ka-font-ui);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--ka-border-strong);
+  background: var(--ka-surface);
+  color: var(--ka-ink);
+  cursor: pointer;
+  box-shadow: var(--ka-shadow);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.app-lang-btn:hover {
+  border-color: var(--ka-accent);
+  box-shadow: var(--ka-shadow-hover);
+  transform: translateY(-1px);
+}
+
+.app-lang-btn:focus-visible {
+  outline: 2px solid var(--ka-accent);
+  outline-offset: 3px;
+}
+
+.app-kitchen-header {
+  text-align: center;
+  padding: 3.25rem 1.5rem 2rem;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.app-kitchen-eyebrow {
+  display: inline-block;
+  font-family: var(--ka-font-ui);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ka-accent);
+  margin-bottom: 0.75rem;
+}
+
+.app-kitchen-title {
+  margin: 0;
+  font-family: var(--ka-font-display);
+  font-size: clamp(1.85rem, 4.5vw, 2.35rem);
+  font-weight: 600;
+  font-optical-sizing: auto;
+  color: var(--ka-ink);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.app-kitchen-tagline {
+  margin: 1rem 0 0;
+  font-size: 0.9375rem;
+  color: var(--ka-muted);
+  line-height: 1.65;
+  max-width: 32rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.app-kitchen-main {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+.app-kitchen-columns {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 1024px) {
+  .app-kitchen-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+.app-surface {
+  background: var(--ka-surface);
+  border: 1px solid var(--ka-border);
+  border-radius: var(--ka-radius);
+  box-shadow: var(--ka-shadow);
+  overflow: hidden;
+}
+
+.app-surface--voice {
+  margin-top: 0;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.app-kitchen-divider {
+  display: none;
+}

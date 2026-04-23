@@ -1,0 +1,11 @@
+# Python 3.11+；asyncio 为标准库，无需通过 pip 安装。
+fastrtc
+langgraph
+langchain-core
+langsmith
+google-genai
+python-dotenv
+pytest
+pytest-asyncio
+httpx
+# LangGraph Studio local dev: pip install 'langgraph-cli[inmem]' && cd backend && langgraph dev

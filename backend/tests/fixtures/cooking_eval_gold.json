@@ -1,0 +1,33 @@
+[
+  {
+    "id": "step_advance",
+    "user_text": "下一步",
+    "patch": { "current_step_index": 0 },
+    "expect": { "current_step_index": 1 }
+  },
+  {
+    "id": "switch_catalog",
+    "user_text": "我要做海鲜饭",
+    "patch": {},
+    "expect": { "recipe_title": "海鲜饭", "current_step_index": 0 },
+    "judge_criteria_zh": "用户明确要改做海鲜饭，系统应将当前菜谱切换为海鲜饭且从第 1 步开始。"
+  },
+  {
+    "id": "no_advance_chat",
+    "user_text": "盐一般放多少",
+    "patch": { "current_step_index": 1 },
+    "expect": { "current_step_index": 1 }
+  },
+  {
+    "id": "mishap_salt",
+    "user_text": "糟糕盐放多了",
+    "patch": {},
+    "expect_pending_substring": "补救"
+  },
+  {
+    "id": "timer_tip",
+    "user_text": "这一步要炒多久",
+    "patch": { "current_step_index": 1 },
+    "expect_pending_substring": "分钟"
+  }
+]

@@ -1,0 +1,306 @@
+.recipe-setup {
+  max-width: none;
+  margin: 0;
+  padding: 1.5rem 1.35rem 1.75rem;
+  font-family: var(--ka-font-ui, system-ui, sans-serif);
+}
+
+.recipe-setup h2 {
+  font-family: var(--ka-font-display, Georgia, serif);
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+  color: var(--ka-ink, #1c1917);
+  letter-spacing: -0.02em;
+}
+
+.recipe-setup-lead {
+  font-size: 0.8125rem;
+  color: var(--ka-muted, #78716c);
+  line-height: 1.6;
+  margin: 0 0 1.35rem;
+}
+
+.recipe-setup-toolbar {
+  margin-bottom: 1rem;
+}
+
+.recipe-setup-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.recipe-setup-row label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ka-muted, #78716c);
+  width: 100%;
+}
+
+.recipe-setup-row input[type='text'] {
+  flex: 1;
+  min-width: 200px;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--ka-border, #e7e5e4);
+  border-radius: var(--ka-radius-sm, 12px);
+  font-size: 0.875rem;
+  font-family: inherit;
+  background: var(--ka-surface-2, #fff8f3);
+  color: var(--ka-ink, #1c1917);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.recipe-setup-row input[type='text']:focus {
+  outline: none;
+  border-color: var(--ka-accent, #c2410c);
+  box-shadow: 0 0 0 3px rgb(194 65 12 / 0.12);
+}
+
+.recipe-setup-template {
+  font-size: 0.8125rem;
+  color: var(--ka-muted, #78716c);
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--ka-accent-soft, #fff7ed);
+  border-radius: var(--ka-radius-sm, 12px);
+  border: 1px solid var(--ka-accent-border, #fed7aa);
+}
+
+.recipe-setup-template strong {
+  color: var(--ka-accent, #c2410c);
+}
+
+.recipe-setup-search {
+  margin-bottom: 1rem;
+}
+
+.recipe-setup-search label {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ka-muted, #78716c);
+  margin-bottom: 0.4rem;
+}
+
+.recipe-setup-search input {
+  width: 100%;
+  max-width: 100%;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--ka-border, #e7e5e4);
+  border-radius: var(--ka-radius-sm, 12px);
+  font-size: 0.875rem;
+  font-family: inherit;
+  background: var(--ka-bg1, #faf7f2);
+}
+
+.recipe-setup-search input:focus {
+  outline: none;
+  border-color: var(--ka-accent, #c2410c);
+  box-shadow: 0 0 0 3px rgb(194 65 12 / 0.1);
+}
+
+.recipe-setup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+}
+
+.recipe-card {
+  text-align: left;
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--ka-radius-sm, 12px);
+  border: 1px solid var(--ka-border, #e7e5e4);
+  background: var(--ka-surface-2, #fff8f3);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.recipe-card:hover:not(:disabled) {
+  border-color: var(--ka-accent, #c2410c);
+  box-shadow: 0 4px 16px -6px rgb(28 25 23 / 0.12);
+  transform: translateY(-2px);
+}
+
+.recipe-card:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.recipe-card--active {
+  border-color: var(--ka-teal, #0d9488);
+  background: var(--ka-teal-soft, #ecfdf5);
+  box-shadow: 0 0 0 2px var(--ka-teal, #0d9488);
+}
+
+.recipe-card-title {
+  display: block;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--ka-ink, #1c1917);
+  font-family: var(--ka-font-display, Georgia, serif);
+}
+
+.recipe-card-hint {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--ka-muted-2, #a8a29e);
+  margin-top: 0.25rem;
+}
+
+.recipe-setup-detail {
+  border-top: 1px solid var(--ka-border, #e7e5e4);
+  padding-top: 1.35rem;
+}
+
+.recipe-setup-detail h3 {
+  margin: 0 0 0.85rem;
+  font-size: 1.05rem;
+  font-family: var(--ka-font-display, Georgia, serif);
+  font-weight: 600;
+  color: var(--ka-ink, #1c1917);
+}
+
+.recipe-detail-block h4 {
+  margin: 0 0 0.45rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ka-muted, #78716c);
+}
+
+.recipe-detail-block ul {
+  margin: 0 0 1rem;
+  padding-left: 1.15rem;
+  font-size: 0.875rem;
+  color: var(--ka-ink-soft, #44403c);
+}
+
+.recipe-steps {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 0.875rem;
+  color: var(--ka-ink-soft, #44403c);
+}
+
+.recipe-steps li {
+  margin-bottom: 0.55rem;
+}
+
+.recipe-step-label {
+  font-weight: 600;
+}
+
+.recipe-step-meta {
+  display: inline-block;
+  margin-left: 0.35rem;
+  font-size: 0.8125rem;
+  color: var(--ka-muted, #78716c);
+}
+
+.recipe-step-notes {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  color: var(--ka-muted, #78716c);
+}
+
+.recipe-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  margin-top: 1.1rem;
+}
+
+.rs-btn {
+  padding: 0.6rem 1.15rem;
+  border-radius: var(--ka-radius-sm, 12px);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-family: inherit;
+  border: none;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    transform 0.1s ease;
+}
+
+.rs-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.rs-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rs-btn-primary {
+  background: var(--ka-teal, #0d9488);
+  color: #fff;
+}
+
+.rs-btn-primary:hover:not(:disabled) {
+  background: #0f766e;
+}
+
+.rs-btn-ghost {
+  background: var(--ka-bg1, #faf7f2);
+  color: var(--ka-ink-soft, #44403c);
+  border: 1px solid var(--ka-border, #e7e5e4);
+}
+
+.rs-btn-ghost:hover:not(:disabled) {
+  border-color: var(--ka-border-strong, #d6d3d1);
+  background: var(--ka-surface-2, #fff8f3);
+}
+
+.rs-btn-danger {
+  background: var(--ka-danger, #b91c1c);
+  color: #fff;
+}
+
+.rs-btn-danger:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.recipe-setup-err {
+  color: var(--ka-danger, #b91c1c);
+  font-size: 0.8125rem;
+  margin: 0 0 0.75rem;
+}
+
+.recipe-setup-ok {
+  color: var(--ka-teal, #0d9488);
+  font-size: 0.8125rem;
+  margin: 0.75rem 0 0;
+  font-weight: 500;
+}
+
+.recipe-setup-muted {
+  font-size: 0.8125rem;
+  color: var(--ka-muted, #78716c);
+}
+
+.recipe-setup-empty {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  color: var(--ka-muted, #78716c);
+  text-align: center;
+  padding: 1.25rem;
+  background: var(--ka-bg1, #faf7f2);
+  border-radius: var(--ka-radius-sm, 12px);
+}

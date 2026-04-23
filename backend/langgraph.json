@@ -1,0 +1,8 @@
+{
+  "python_version": "3.13",
+  "dependencies": ["."],
+  "graphs": {
+    "cooking": "./cooking_agent/studio_graph.py:graph"
+  },
+  "env": ".env"
+}

@@ -1,0 +1,95 @@
+{
+  "version": 2,
+  "zh": {
+    "recipe_title": "宫保鸡丁",
+    "steps": [
+      {
+        "label": "腌制鸡肉",
+        "duration_min": 15,
+        "notes": "鸡胸肉切成 1.5 厘米小丁，加入生抽一勺、料酒一勺、淀粉适量，抓匀后静置 15 分钟，让鸡肉充分入味变嫩。"
+      },
+      {
+        "label": "准备配料",
+        "duration_min": 8,
+        "notes": "干辣椒剪成小段、花椒备好；大葱切段、大蒜切片、生姜切丝；花生米冷油下锅，小火慢炸至金黄酥脆后捞出控油备用。"
+      },
+      {
+        "label": "调制宫保汁",
+        "duration_min": 3,
+        "notes": "取小碗，加入生抽两勺、老抽半勺、米醋一勺、白糖一勺、水淀粉适量，充分搅匀备用。提前调好是关键，下锅后节奏快，来不及现调。"
+      },
+      {
+        "label": "爆香炒制鸡丁",
+        "duration_min": 5,
+        "notes": "热锅冷油，先下干辣椒和花椒小火爆香，注意别炒糊；转大火下腌好的鸡丁，快速翻炒约两分钟，至表面变白微焦即可，不要炒太久否则发柴。"
+      },
+      {
+        "label": "合锅收汁",
+        "duration_min": 3,
+        "notes": "下葱段、蒜片、姜丝翻炒出香，沿锅边淋入宫保汁大火翻炒均匀，汤汁收浓后撒入炸好的花生米，快速翻拌两下即可出锅，花生要最后放保持酥脆。"
+      }
+    ],
+    "ingredients": [
+      "鸡胸肉 350克",
+      "花生米 80克",
+      "干辣椒 8-10根",
+      "花椒 1茶匙",
+      "大葱 2根",
+      "大蒜 4瓣",
+      "生姜 3片",
+      "生抽 3汤匙",
+      "老抽 半汤匙",
+      "料酒 1汤匙",
+      "米醋 1汤匙",
+      "白糖 1汤匙",
+      "淀粉 适量",
+      "植物油 适量"
+    ]
+  },
+  "en": {
+    "recipe_title": "Kung Pao Chicken",
+    "steps": [
+      {
+        "label": "Marinate the chicken",
+        "duration_min": 15,
+        "notes": "Cut chicken breast into 1.5 cm cubes. Mix with 1 tbsp soy sauce, 1 tbsp Shaoxing wine, and cornstarch. Let marinate for 15 minutes to tenderize."
+      },
+      {
+        "label": "Prepare ingredients",
+        "duration_min": 8,
+        "notes": "Cut dried chilies into small sections; prepare Sichuan peppercorns. Cut scallions, slice garlic and julienne ginger. Fry peanuts in cold oil over low heat until golden and crispy, then drain and set aside."
+      },
+      {
+        "label": "Mix kung pao sauce",
+        "duration_min": 3,
+        "notes": "In a small bowl, combine 2 tbsp light soy sauce, 1/2 tbsp dark soy sauce, 1 tbsp rice vinegar, 1 tbsp sugar, and cornstarch slurry. Stir well and set aside. Prepare this in advance — the stir-fry moves fast."
+      },
+      {
+        "label": "Stir-fry aromatics and chicken",
+        "duration_min": 5,
+        "notes": "Heat oil in wok. Fry dried chilies and Sichuan peppercorns over low heat until fragrant — do not burn. Increase to high heat, add marinated chicken and stir-fry about 2 minutes until lightly browned. Do not overcook."
+      },
+      {
+        "label": "Combine and reduce sauce",
+        "duration_min": 3,
+        "notes": "Add scallions, garlic, and ginger; stir-fry until fragrant. Pour kung pao sauce along the edge of the wok and toss over high heat until sauce thickens. Add fried peanuts last, toss quickly and serve immediately to keep them crispy."
+      }
+    ],
+    "ingredients": [
+      "350g chicken breast",
+      "80g peanuts",
+      "8-10 dried red chilies",
+      "1 tsp Sichuan peppercorns",
+      "2 scallions",
+      "4 cloves garlic",
+      "3 slices ginger",
+      "3 tbsp light soy sauce",
+      "1/2 tbsp dark soy sauce",
+      "1 tbsp Shaoxing wine",
+      "1 tbsp rice vinegar",
+      "1 tbsp sugar",
+      "Cornstarch, as needed",
+      "Vegetable oil, as needed"
+    ]
+  }
+}
