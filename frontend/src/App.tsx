@@ -77,6 +77,7 @@ function App() {
               locale={locale}
               voiceSessionActive={voiceLive}
               catalogReloadToken={libraryReloadTok}
+              onCatalogChanged={() => setLibraryReloadTok((x) => x + 1)}
               onRecipeApplied={(title) => {
                 setActiveRecipe(title)
                 setRecipeReady(true)

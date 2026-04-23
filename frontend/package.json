@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "description": "烹饪语音助手客户端。Phase 1+ 将接入 FastRTC 信令/客户端与 UI 组件库；已预留 webrtc-adapter 与 Silero VAD（@ricky0123/vad-web Wasm）路径。",
   "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

@@ -19,3 +19,6 @@ backend/.pytest_cache/
 
 # LangGraph local checkpoint store
 backend/.langgraph_api/
+
+# just start/stop: pid + nohup logs
+.run/

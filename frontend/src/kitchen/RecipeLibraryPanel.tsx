@@ -444,6 +444,16 @@ export function RecipeLibraryPanel({
             {editingFile ? (
               <button
                 type="button"
+                className="rl-btn rl-btn-danger"
+                onClick={() => void removeFile(editingFile)}
+                disabled={busy}
+              >
+                {t('recipeLib.deleteSaved')}
+              </button>
+            ) : null}
+            {editingFile ? (
+              <button
+                type="button"
                 className="rl-btn rl-btn-primary"
                 onClick={() => void saveToLibrary(true)}
                 disabled={busy}

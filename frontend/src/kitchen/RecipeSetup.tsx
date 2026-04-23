@@ -21,6 +21,8 @@ type RecipeSetupProps = {
   voiceSessionActive: boolean
   onRecipeApplied: (title: string) => void
   catalogReloadToken?: number
+  /** Call after catalog-changing actions (e.g. delete) so other panels refresh. */
+  onCatalogChanged?: () => void
 }
 
 function normBase(b: string) {
@@ -33,6 +35,7 @@ export function RecipeSetup({
   voiceSessionActive,
   onRecipeApplied,
   catalogReloadToken = 0,
+  onCatalogChanged,
 }: RecipeSetupProps) {
   const { t } = useLocale()
   const [rows, setRows] = useState<CatalogRow[]>([])
@@ -44,6 +47,7 @@ export function RecipeSetup({
   const [loadingPreview, setLoadingPreview] = useState(false)
   const [applyBusy, setApplyBusy] = useState(false)
   const [applyMsg, setApplyMsg] = useState<string | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
   const [serverTemplateTitle, setServerTemplateTitle] = useState<string | null>(
     null,
   )
@@ -112,6 +116,41 @@ export function RecipeSetup({
       setPreviewErr(e instanceof Error ? e.message : String(e))
     } finally {
       setLoadingPreview(false)
+    }
+  }
+
+  const deleteSelectedRecipe = async () => {
+    if (!selected || voiceSessionActive) return
+    if (
+      !confirm(
+        t('recipeSetup.delConfirm', {
+          title: selected.recipe_title,
+          fn: selected.filename,
+        }),
+      )
+    )
+      return
+    setDeleteBusy(true)
+    setApplyMsg(null)
+    try {
+      const r = await fetch(
+        `${base}/api/cooking/library/item?filename=${encodeURIComponent(selected.filename)}`,
+        { method: 'DELETE' },
+      )
+      if (!r.ok) {
+        setApplyMsg(t('recipeSetup.delFail'))
+        return
+      }
+      setSelected(null)
+      setPreview(null)
+      setPreviewErr(null)
+      void loadCatalog()
+      onCatalogChanged?.()
+      setApplyMsg(t('recipeSetup.delOk'))
+    } catch (e) {
+      setApplyMsg(e instanceof Error ? e.message : String(e))
+    } finally {
+      setDeleteBusy(false)
     }
   }
 
@@ -237,9 +276,17 @@ export function RecipeSetup({
                 type="button"
                 className="rs-btn rs-btn-primary"
                 onClick={() => void applyRecipe()}
-                disabled={voiceSessionActive || applyBusy}
+                disabled={voiceSessionActive || applyBusy || deleteBusy}
               >
                 {applyBusy ? t('recipeSetup.applying') : t('recipeSetup.apply')}
+              </button>
+              <button
+                type="button"
+                className="rs-btn rs-btn-danger"
+                onClick={() => void deleteSelectedRecipe()}
+                disabled={voiceSessionActive || deleteBusy || applyBusy}
+              >
+                {deleteBusy ? t('recipeSetup.deleting') : t('recipeSetup.delete')}
               </button>
               {voiceSessionActive ? (
                 <span className="recipe-setup-muted">

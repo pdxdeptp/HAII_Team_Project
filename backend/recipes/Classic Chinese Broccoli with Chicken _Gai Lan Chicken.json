@@ -1,0 +1,107 @@
+{
+  "version": 2,
+  "zh": {
+    "recipe_title": "经典芥兰炒鸡肉",
+    "steps": [
+      {
+        "label": "腌制鸡肉",
+        "duration_min": 15,
+        "notes": "将切好的鸡肉与生抽和玉米淀粉混合，有助于保持肉质嫩滑，达到“上浆”的效果。"
+      },
+      {
+        "label": "准备芥兰",
+        "duration_min": 5,
+        "notes": "将粗茎切成2英寸长的段，如果很粗则纵向切开。将叶子分开存放，因为它们熟得更快。"
+      },
+      {
+        "label": "煎炒鸡肉",
+        "duration_min": 5,
+        "notes": "在炒锅或大平底锅中用大火加热1汤匙油。翻炒鸡肉直到刚熟，然后取出备用。"
+      },
+      {
+        "label": "煸炒香料",
+        "duration_min": 1,
+        "notes": "在锅中加入剩下的油。放入姜和蒜，不断搅拌直到闻到香味，注意不要炒焦。"
+      },
+      {
+        "label": "炒芥兰茎",
+        "duration_min": 3,
+        "notes": "加入芥兰茎和少许水。盖上锅盖焖2分钟，直到口感脆嫩。"
+      },
+      {
+        "label": "最后翻炒",
+        "duration_min": 2,
+        "notes": "将芥兰叶和炒好的鸡肉倒回锅中。加入蚝油和糖。"
+      },
+      {
+        "label": "勾芡并上菜",
+        "duration_min": 1,
+        "notes": "用大火快速翻炒，直到酱汁均匀地裹在食材上。立即与米饭一起食用。"
+      }
+    ],
+    "ingredients": [
+      "1磅鸡胸肉或鸡腿肉，切薄片",
+      "1把芥兰，茎和叶分开",
+      "3瓣大蒜，切末",
+      "1英寸生姜，切丝",
+      "2汤匙蚝油",
+      "1汤匙生抽",
+      "1茶匙糖",
+      "1汤匙玉米淀粉",
+      "2汤匙植物油",
+      "1/4杯水或鸡汤"
+    ]
+  },
+  "en": {
+    "recipe_title": "Classic Chinese Broccoli with Chicken (Gai Lan Chicken)",
+    "steps": [
+      {
+        "label": "Marinate the chicken",
+        "duration_min": 15,
+        "notes": "Mix the sliced chicken with soy sauce and cornstarch to help the meat stay tender and create a velveted texture."
+      },
+      {
+        "label": "Prepare the Gai Lan",
+        "duration_min": 5,
+        "notes": "Cut the thick stems into 2-inch pieces and slice them lengthwise if very thick. Keep the leaves separate as they cook faster."
+      },
+      {
+        "label": "Sear the chicken",
+        "duration_min": 5,
+        "notes": "Heat 1 tablespoon of oil in a wok or large skillet over high heat. Stir-fry the chicken until just cooked through, then remove and set aside."
+      },
+      {
+        "label": "Sauté aromatics",
+        "duration_min": 1,
+        "notes": "Add the remaining oil to the pan. Toss in the ginger and garlic, stirring constantly until fragrant but not browned."
+      },
+      {
+        "label": "Cook the Gai Lan stems",
+        "duration_min": 3,
+        "notes": "Add the broccoli stems and a splash of water. Cover with a lid for 2 minutes to steam them until tender-crisp."
+      },
+      {
+        "label": "Final stir-fry",
+        "duration_min": 2,
+        "notes": "Add the broccoli leaves and the cooked chicken back into the pan. Stir in the oyster sauce and sugar."
+      },
+      {
+        "label": "Thicken and serve",
+        "duration_min": 1,
+        "notes": "Toss everything over high heat until the sauce coats the ingredients evenly. Serve immediately with steamed rice."
+      }
+    ],
+    "ingredients": [
+      "1 lb chicken breast or thigh, thinly sliced",
+      "1 bunch Gai Lan (Chinese broccoli), stems and leaves separated",
+      "3 cloves garlic, minced",
+      "1 inch fresh ginger, sliced into matchsticks",
+      "2 tablespoons oyster sauce",
+      "1 tablespoon light soy sauce",
+      "1 teaspoon sugar",
+      "1 tablespoon cornstarch",
+      "2 tablespoons vegetable oil",
+      "1/4 cup water or chicken broth"
+    ]
+  }
+}
