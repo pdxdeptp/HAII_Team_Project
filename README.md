@@ -2,6 +2,9 @@
 
 An end-to-end voice-driven cooking assistant: **Browser WebRTC + FastRTC + FastAPI**, with speech understood and responded to in real time via **Gemini Multimodal Live**. From Phase 2 onward, **LangGraph** manages recipe state, tool calls, and optional RAG on the server side.
 
+## Walkthrough Video Link
+https://drive.google.com/file/d/1jn1-XJPyFODIUZPwpGhQ19QfGzYY4_Cq/view?usp=sharing
+
 ---
 
 ## Course Project Notes
