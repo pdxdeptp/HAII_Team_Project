@@ -1,110 +1,151 @@
+# Cooking Voice Assistant — Technical Development Plan
 
-烹饪语音助手 技术开发计划
-一、 系统架构设计
-本系统采用 前端音频流媒体 + Python 中间件 + 多模态大模型 API 的三层架构，以确保交互的极低延迟与强上下文管理能力。
-模块核心技术栈核心职责参考开源项目前端 (Client)React / HTML5, WebRTC麦克风状态可视化、VAD（静音检测）、建立实时音频通道Remy UI传输层 (Transport)FastRTC提供 Browser 与 Python Server 之间的低延迟全双工音频流fastRTC-voice-agent业务大脑 (Middleware)LangGraph, Python (Asyncio)固定拓扑的认知节点 + State 中的菜谱进度 + Tool Calling；偏离场景通过工具更新状态而非改图结构Chef-agent（工作流+工具+图谱，非「一步一节点」）推理引擎 (AI Engine)Gemini Multimodal Live API核心的多模态语音理解与生成，实现端到端直接交互无（官方 API）
-二、 开发阶段规划
-Phase 1: 基础设施搭建 —— 跑通“端到端”音频流
-目标： 实现用户说话，前端采集，后端透传，大模型直接语音回复的最小可行性闭环（MVP）。
+## I. System Architecture Design
 
-前端剥离与改造：提取 Remy-Your-cooking-voice-assistant 的 UI 界面（如麦克风发光、倾听状态切换）。
-集成 FastRTC：参考 fastRTC-voice-agent，在前端和 Python 后端之间建立 WebRTC 通道。
-对接大模型实时 API：在 Python 后端使用 WebSocket 连接支持原生音频流的多模态 API。
-数据流打通：将 FastRTC 接收到的前端音频数据帧，无缝 Forward 给 API；将 API 返回的音频流，直接扔回给 FastRTC 播放。
-避坑指南：这一步先不要加任何菜谱逻辑，纯粹测试“我说一句，AI 秒回一句”的低延迟体验。
+This system uses a three-layer architecture of **frontend audio streaming + Python middleware + multimodal LLM API**, ensuring ultra-low interaction latency and strong context management capabilities.
 
-**Phase 1 完成情况（仓库当前）**
+| Module | Core Tech Stack | Core Responsibility | Reference Open-Source Project |
+|--------|----------------|--------------------|-----------------------------|
+| Frontend (Client) | React / HTML5, WebRTC | Microphone state visualization, VAD (silence detection), establishing real-time audio channel | Remy UI |
+| Transport Layer | FastRTC | Provides low-latency, full-duplex audio streaming between browser and Python server | fastRTC-voice-agent |
+| Business Brain (Middleware) | LangGraph, Python (Asyncio) | Fixed-topology cognitive nodes + recipe progress in State + Tool Calling; deviation scenarios update state via tools rather than changing graph structure | Chef-agent (workflow + tools + graph, not "one node per step") |
+| AI Engine | Gemini Multimodal Live API | Core multimodal speech understanding and generation, enabling end-to-end direct interaction | (Official API) |
 
-| 层级 | 已落地 |
-|------|--------|
-| 后端 | FastAPI；FastRTC `Stream` 挂载 `/voice`；`GeminiLivePassthroughHandler` 与 Gemini Multimodal Live 双向音频；`audio_stream_end`、上行 RMS 与可调 `GEMINI_LIVE_*` 环境变量；`GET /health`；CORS 开发源 |
-| 前端 | Vite + React；FastRTC 信令客户端；**Silero VAD**（`@ricky0123/vad-web`）门控 uplink；门控前/门控后/远端三条波形；**上行状态条**（绿/灰点 + 门控后 RMS）；可关闭 VAD 做直通对比；`VITE_API_BASE` |
-| 测试 | `pytest`：`audio_utils`、WebRTC 流水线等（`backend/tests/`） |
-| 本地运行 | 后端：`cd backend && .venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000`（勿依赖全局 `uvicorn`）；前端：`cd frontend && npm run dev` |
+## II. Development Phase Plan
 
-Phase 2: 业务逻辑注入 —— 组装 LangGraph 大脑
-目标： 让系统不仅能聊天，还能记住菜谱并处理突发状况；**架构上**与「一步一个 LangGraph 节点」彻底脱钩。
+### Phase 1: Infrastructure — Establishing the End-to-End Audio Stream
 
-**构建数据驱动的全局状态（State-Driven Context）：** 废弃将菜谱解析为 **物理图节点**（如「切洋葱 → 炒牛肉」各占一节点的有向图）的做法。定义全局 **`AgentState` / 烹饪状态** 对象，仅承载抽象数据（例如 `{"current_recipe": "番茄炒蛋", "step_index": 2, …}`）；步骤列表、食材等均为 State 内的字段，随工具执行与模型决策被覆写。
+**Goal:** Achieve the minimum viable loop of "user speaks → frontend captures → backend passes through → LLM responds with voice."
 
-**引入原生工具调用（Tool Calling）：** 将可执行的厨房侧能力抽象为独立 Python 工具（例如 `switch_recipe(new_recipe_name)`、`recalculate_substitute(ingredient)`、`advance_step()`、`record_mishap(...)`）。由大模型在需要时 **自主选择并调用** 工具，工具返回值写回 State。
+- **Frontend extraction and adaptation**: Extract UI components from Remy-Your-cooking-voice-assistant (e.g., microphone glow, listening state transitions).
+- **FastRTC integration**: Following fastRTC-voice-agent, establish a WebRTC channel between the frontend and the Python backend.
+- **Connect to the real-time LLM API**: Use WebSocket in the Python backend to connect to a multimodal API with native audio stream support.
+- **Data pipeline**: Seamlessly forward audio frames received by FastRTC from the frontend to the API; directly pipe the audio stream returned by the API back to FastRTC for playback.
+- **Pitfall note**: At this stage, add no recipe logic whatsoever — purely test the low-latency "I say a sentence, AI responds in a second" experience.
 
-**动态路由与状态覆写（目标流）：**
-1. 用户输入（转写文本）进入 **Intent Classifier（分类节点）**，区分「顺从当前步骤 / 推进 / 偏离或异常」等。
-2. 若发生 **偏离**（例如「我要改做海鲜饭」），路由至 **Tool Caller** 路径，由模型决定调用 `switch_recipe("海鲜饭")` 等工具。
-3. 工具执行结果 **直接覆写** 全局 State（如 `current_recipe` 更新、`step_index` 归零、必要时加载新步骤列表）。
-4. 通过 **`send_realtime_input` 注入同步行**、会话级上下文刷新或（若 API 支持）**Context / System 指令重置**，使 Gemini Live 侧与最新 State 一致，避免旧系统提示把模型锁死在上一道菜。
+---
 
-**容错（Design for Failures）：** 失误类意图仍通过分类 + 工具（或专用补救工具）更新 `pending_hint` 等 State 字段，并以 `[纠错]` 等通道注入 Live；**不在 LangGraph 中为每一类错误增加永久拓扑分支**，以免图爆炸。
+**Phase 1 Completion Status (current repository)**
 
-**与当前仓库实现的差距（诚实标注）：** `cooking_agent/graph.py` 已采用 **固定拓扑**（`resolve_recipe_intent` → 关键词推进 → mishap → 工具提示桩），菜谱与进度仅在 **State** 中；换菜由目录匹配 + `send_realtime_input` 注入 `[菜谱状态]`（及 handler 内 `system_prompt` 字符串刷新）对齐 Live，避免锁死在上一道菜。**`cooking_agent/cooking_tools.py`** 提供 **工具名 + JSON Schema + `apply_cooking_tool`**；**`tool_call_router.py`** 在 **`COOKING_TOOL_ROUTER_LLM=1`** 时对转写走 **`generate_content` function calling** 再合并 State，并与确定性图前后串联。热路径默认仍以 **确定性** `state_tools` 为主。**快慢轨协调（已实现）**：**`COOKING_SLOW_PATH_GATE=1`（默认）** 时，Tool Router 仅在 **`slow_track_router`**（关键词 + 可选 **`COOKING_SLOW_ROUTER_USE_LLM`**）判定「需要慢轨」后执行；并通过 **`[慢轨]`** 注入行让 Live 本回合先说短填充语（如 **`COOKING_SLOW_HOLD_EXAMPLE_PHRASE`**），再依赖 **`[菜谱状态]`** 等同步。**局限**：无法从协议层禁止 Live 在收到文本前已开始的语音；真·「慢轨完成前不出完整答」需产品层中断或上行门控等。**尚未**：外部向量库（Milvus/Qdrant）；多用户侧策略见第 8 步 API（单进程内索引）。
+| Layer | Implemented |
+|-------|-------------|
+| Backend | FastAPI; FastRTC `Stream` mounted at `/voice`; `GeminiLivePassthroughHandler` with bidirectional audio to Gemini Multimodal Live; `audio_stream_end`, uplink RMS, and configurable `GEMINI_LIVE_*` environment variables; `GET /health`; CORS dev origins |
+| Frontend | Vite + React; FastRTC signaling client; **Silero VAD** (`@ricky0123/vad-web`) gating uplink; three waveforms (pre-gate / post-gate / remote); **uplink status bar** (green/grey dot + post-gate RMS); VAD can be disabled for passthrough comparison; `VITE_API_BASE` |
+| Tests | `pytest`: `audio_utils`, WebRTC pipeline, etc. (`backend/tests/`) |
+| Local run | Backend: `cd backend && .venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000` (do not rely on global `uvicorn`); Frontend: `cd frontend && npm run dev` |
 
-**Phase 2 当前迭代（进行中）**
+---
 
-1. **已完成第一步**：`backend/cooking_agent/` — 内存菜谱状态 + LangGraph 最小图（步骤推进占位逻辑）；`POST /api/cooking/simulate` 供联调与自动化探针（不经过 WebRTC）。
-2. **已完成第二步**：Gemini Live 开启 `input_audio_transcription`；转写定稿后 `ainvoke` 图；若 `current_step_index` 变化则 `send_realtime_input(text=…)` 注入 `[菜谱状态]` 同步行（避免与 `system_instruction` 热更新 API 缺失强耦合）。环境变量 `COOKING_LIVE_AGENT=0` 可关闭整条链路。
-3. **已完成第三步（本轮）**：菜谱模板线程安全存储；`GET/PUT /api/cooking/recipe`；可选 `COOKING_RECIPE_PATH` 指向 JSON 文件；LangGraph 增加 `classify_mishap` 节点（关键词路由占位），经 `pending_model_hint` + `[纠错]` 文本注入 Live；`recipes/*.json` 示例。
-4. **已完成第四步**：`cooking_agent/intent_classifier.py` — **`.env` 中 `COOKING_INTENT_MODEL`** 可手动指定小模型（未设时默认 `gemini-3-flash-preview`）做 mishap JSON 分类与 `remediation_zh`；失败或无密钥时回退关键词；`COOKING_INTENT_USE_LLM=0` 可全离线。`session_store` 按 **`webrtc_id`** 隔离会话状态（`ensure_session` / `release_session`），与 FastRTC `current_context` 对齐；`GET /api/cooking/sessions`、`GET /api/cooking/session/{id}` 调试；`simulate` 可带 `webrtc_id` 对已存在会话做只读分叉推演（不写回 Live）。
-5. **已完成第五步**：用户进度 **v2 快照**（`persist_version:2`，含 `step_labels` / `steps_detail` / `ingredients`）：换菜后 `save_progress` 仍可恢复；`POST /api/cooking/bind` + `ensure_session` 合并磁盘状态。`GET /api/cooking/tools`（工具定义）、`GET /api/cooking/recipe-catalog`（目录菜名列表）；`tool_advance_step_explicit`、`tool_switch_recipe_by_title` 在 `state_tools` / `apply_cooking_tool` 中可用。
-6. **已完成第六步（可选慢路径）**：环境变量 **`COOKING_TOOL_ROUTER_LLM=1`** 时，在 Live 与 **`POST /api/cooking/simulate`**（`llm_tool_router` 可覆盖）上，于 LangGraph 之前对转写调用 **`generate_content` + function calling**，经 **`apply_cooking_tool`** 写回 State（默认仅 `switch_recipe_*`，`COOKING_TOOL_ROUTER_ALLOW_ADVANCE=1` 才含 `advance_cooking_step`，避免与关键词推进重复）。模型 id：**`COOKING_TOOL_ROUTER_MODEL`**，未设时回退 **`COOKING_INTENT_MODEL`** 再回退代码默认。
-7. **已完成第七步（RAG v0 + 评测骨架 + 慢路径填充）**：**`COOKING_KNOWLEDGE_RAG=1`** 时替代类问句优先走 **`data/knowledge/kitchen_snippets.json`** 关键词检索（`knowledge_retrieval.py`），再回退原字典；**`GET /api/cooking/knowledge/search`** 联调；**`tests/fixtures/cooking_eval_gold.json`** + **`test_cooking_eval_gold.py`** 离线金标准回归；**`COOKING_TOOL_ROUTER_FILLER_TEXT`** 在启用 Tool Router 时于 LLM 调用前注入 **`[步骤提示]`**；**`COOKING_PROMPT_BREVITY`** 收紧 Live system 指令字数偏好。
-8. **已完成第八步（可观测性 + 多连接索引）**：图运行日志 **`package_run_for_client`** 附带 **`llm_tool_delta`** / **`tool_router_checked`** 与摘要行；JSONL **`graph_run`** 增加 **`llm_tool_router_keys`**；LangGraph **`RunnableConfig.metadata`** 含 **`llm_tool_router_*`**（Live 与 simulate）；**`GET /api/cooking/user/{user_id}/sessions`** 列出当前进程内仍活跃且已 bind 的 **`webrtc_id`**；前端 Live 调试面板展示 router 增量。
-9. **已完成第九步（嵌入 RAG v1 + 裁判脚本 + LangSmith 子链）**：**`COOKING_KNOWLEDGE_EMBED=1`** 时用 **Gemini `embed_content`** 建**进程内**文档向量并与关键词命中**加权合并**（无 Milvus）；**`GET /api/cooking/knowledge/search`** 返回 **`knowledge_embed_enabled`**；**`cooking_agent/eval_judge.py`** + **`python -m cooking_agent.eval_judge_runner`**（可选 **`--llm-judge`**，夹具字段 **`judge_criteria_zh`**）；**`@traceable`「cooking_llm_tool_router」** 包裹 **`maybe_route_tools_via_llm`**（LangSmith 子 run）。
-10. **下一步**：向量库持久化 / 多副本共享、RAG 独立 LangSmith 节点、厨房噪声 Phase 3 专项调参。
+### Phase 2: Business Logic Injection — Assembling the LangGraph Brain
 
-Phase 3: 厨房场景深度优化 (Tuning & Edge Cases)
-目标： 解决厨房高噪音与 AI 废话过多的问题 。
+**Goal:** Enable the system not only to converse but also to remember recipes and handle unexpected situations; **architecturally** fully decoupled from "one LangGraph node per step."
 
-前端 VAD 阈值调优：Phase 1 已接入 Silero 门控与可关 VAD；本阶段针对切菜/抽油烟机等场景调模型与门控参数（并与后端 `GEMINI_LIVE_ACTIVITY_RMS` 等协同），减少误触发与无效上行。
-System Prompt 强干预：在所有传递给大模型的上下文中，强行注入简洁性指令（例如：“你是一个厨房助手，回复必须在15个字以内，严禁解释原理，直接下达指令”），强制控制输出长度 。
-三、 核心参考代码库 (Repositories)
-你可以直接 Fork 或 Clone 以下项目提取所需模块：
+**Build a data-driven global state (State-Driven Context):** Abandon the approach of parsing recipes into **physical graph nodes** (e.g., a directed graph where "chop onion → stir-fry beef" each occupies a node). Define a global **`AgentState` / cooking state** object that holds only abstract data (e.g., `{"current_recipe": "Tomato Egg Stir-fry", "step_index": 2, …}`); step lists, ingredients, etc. are all fields within State, overwritten as tools execute and the model makes decisions.
 
-前端交互与 UI 参考
-项目名: SimonIyamu/Remy-Your-cooking-voice-assistant
-链接: https://github.com/SimonIyamu/Remy-Your-cooking-voice-assistant
-提取重点: React 前端组件、麦克风状态管理的 Hook。
-菜谱状态管理与图逻辑参考
-项目名: OmNagvekar/Chef-agent
-链接: https://github.com/OmNagvekar/Chef-agent
-提取重点: **LangGraph 固定工作流 + Tool Calling + 外部知识存储（如其 Neo4j）** 的协作方式；进度与菜谱内容为 **状态与图谱数据**，而非「每个烹饪步骤一个 LangGraph 节点」。按需剥离时可用内存字典或 SQLite 替代 Neo4j 以降低延迟，但勿把业务步骤误建成图拓扑。
-低延迟音频流媒体参考
-项目名: enricollen/fastRTC-voice-agent
-链接: https://github.com/enricollen/fastRTC-voice-agent
-提取重点: 前后端建立 WebRTC 通道的核心样板代码。
-Phase 2：烹饪智能体架构演进
-核心目标与架构原则
-Phase 1 阶段（开源项目融合）解决了基础的音视频通道和数据流转问题，构建了 MVP（最小可行性产品）。Phase 2 的核心目标是系统鲁棒性与智能体深度，通过引入边缘计算、异步流控制、多智能体路由以及可观测性体系，将系统从「业务步骤与 LangGraph 拓扑错误耦合」的脚本式助手，升级为「固定认知拓扑 + State / 工具驱动」、能应对复杂厨房突发状况的工业级智能体。
-模块 1：端云协同与边缘侧音频预处理 (Edge AI & Local VAD)
-大厂极其看重对计算资源的节约以及极端物理环境（如厨房噪音）下的系统表现。所有的降噪和拦截不应全权交由云端大模型处理。
+**Introduce native Tool Calling:** Abstract executable kitchen-side capabilities as independent Python tools (e.g., `switch_recipe(new_recipe_name)`, `recalculate_substitute(ingredient)`, `advance_step()`, `record_mishap(...)`). The LLM **autonomously selects and calls** tools when needed; tool return values are written back to State.
 
-技术选型：WebAssembly (Wasm) + Silero VAD (轻量级端侧语音活动检测模型)
-设计痛点：传统的音量阈值检测会把切菜声、抽油烟机声误认为用户指令，导致频繁发送无效音频，消耗极大带宽与大模型 Token，并造成系统“胡言乱语”。
-工程落地：在前端浏览器/移动端加载 Silero VAD 的 Wasm 模块。该模型在本地设备运行，专门区分人声与背景噪音。只有当端侧模型判定为“有效人声”时，才打通 FastRTC 的数据流，向后端 Python Server 上传音频帧。
-模块 2：动态多智能体协作与工具调用 (Multi-Agent & Tool Calling)
-摒弃「把烹饪步骤画进 LangGraph 拓扑」的死板做法；**图拓扑表示认知能力与路由，State 表示菜谱与进度**。
+**Dynamic routing and state overwrite (target flow):**
+1. User input (transcribed text) enters the **Intent Classifier (classification node)**, which distinguishes "follow current step / advance / deviation or anomaly," etc.
+2. If a **deviation** occurs (e.g., "I want to switch to seafood rice"), route to the **Tool Caller** path, where the model decides to call tools such as `switch_recipe("seafood rice")`.
+3. Tool execution results **directly overwrite** the global State (e.g., `current_recipe` updated, `step_index` reset to zero, new step list loaded if needed).
+4. Via **`send_realtime_input` injected sync lines**, session-level context refresh, or (if supported by the API) **Context / System instruction reset**, keep the Gemini Live side aligned with the latest State to prevent the old system prompt from locking the model onto the previous recipe.
 
-技术选型：LangGraph（固定拓扑：分类 / 工具执行 / 可选子能力）+ **Native Tool / Function Calling**
-设计痛点：用户在做饭时极易偏离既定菜谱（如食材缺失、操作失误、临时换菜）。若用「改图节点」表达业务变化，会导致拓扑膨胀、状态锁死与死循环。
-工程落地：在 LangGraph 中构建主控推理流。将所有厨房操作抽象为 **独立可调用工具**（如 `search_substitute_ingredient`、`recalculate_timer`、`switch_recipe`、`adjust_recipe_for_error`）。当大模型识别到偏离或异常时，拦截常规「仅推进当前步」路径，**通过 Tool Calling 执行外部函数**；工具的输出用于 **动态更新全局 State 中的上下文变量**（菜谱名、步骤索引、提示字段等），**底层图节点与连线保持静止**，从而避免临时需求导致的逻辑死锁。
-模块 3：极致实时体验的异步架构 (Zero-Perceived-Latency Design)
-解决引入 Tool Calling 后必然带来的物理延迟问题，展示对用户体验（UX）的极致工程把控。
+**Design for Failures:** Mishap-type intents still update State fields such as `pending_hint` via classification + tools (or dedicated remediation tools), and are injected into Live via the `[correction]` channel. **Do not add permanent topology branches in LangGraph for each error class** — this would cause graph explosion.
 
-技术选型：Semantic Routing (语义路由) + Async Streaming (异步流式反馈) + Optimistic Prefetching (乐观预加载)
-设计痛点：复杂的 Agent 链路和查库操作会引入 1~3 秒的物理延迟，在纯语音交互中会造成严重的“死寂”体验。
-工程落地：快慢轨分流：建立意图分类器。基础指令走“快轨”（直接与多模态大模型进行实时音频交互）；复杂问题（需查库、改计划）走“慢轨”（唤醒后台 Agent）。
-异步过渡语：当请求进入慢轨时，系统在 500ms 内触发一句预设音频（如“好的，我帮您查一下补救方案…”），掩盖后台 Agent 查库的真实耗时。
-状态预加载：利用 LangGraph 预测用户下一步可能遇到的问题，提前将相关烹饪知识注入当前大模型的上下文缓存中，将部分未来的“慢轨”请求转化为“快轨”。
-模块 4：外挂知识库与检索增强 (RAG & Vector Database)
-将通用大模型转化为具备专业领域知识的垂直系统，消除幻觉。
+**Gap with current repository implementation (honest annotation):** `cooking_agent/graph.py` already uses a **fixed topology** (`resolve_recipe_intent` → keyword advancement → mishap → tool hint stub), with recipes and progress only in **State**. Recipe switching uses catalog matching + `send_realtime_input` injecting `[recipe-state]` (plus `system_prompt` string refresh inside the handler) to align Live and avoid locking onto the previous recipe. **`cooking_agent/cooking_tools.py`** provides **tool names + JSON Schema + `apply_cooking_tool`**; **`tool_call_router.py`** with **`COOKING_TOOL_ROUTER_LLM=1`** applies **`generate_content` function calling** to transcriptions before the graph, merges into State, and is chained before and after the deterministic graph. The hot path defaults to primarily **deterministic** `state_tools`. **Fast/slow path coordination (implemented):** With **`COOKING_SLOW_PATH_GATE=1` (default)**, the Tool Router only runs after **`slow_track_router`** (keywords + optional **`COOKING_SLOW_ROUTER_USE_LLM`**) determines "slow path needed"; a **`[slow-track]`** injection line then directs Live to say a short filler phrase this turn (e.g., **`COOKING_SLOW_HOLD_EXAMPLE_PHRASE`**), followed by synchronization via **`[recipe-state]`** etc. **Limitation:** There is no protocol-level way to prevent Live from starting voice before receiving the text; a true "no full answer until slow path completes" requirement would need product-layer interruption or uplink gating. **Not yet implemented:** External vector store (Milvus/Qdrant); multi-user indexing policy at step 8 API level (single-process in-memory index).
 
-技术选型：Milvus Lite / Qdrant (轻量级向量数据库) + Text Embeddings
-设计痛点：大模型内置的烹饪知识可能不准确，或者在面对具体的“下厨房”高评分菜谱时发生幻觉，给出错误的火候或配比指导。
-工程落地：将专业的烹饪指南和特定菜谱的常见问答切片并向量化存入数据库。当用户询问“没有罗勒叶怎么办”时，Agent 通过工具调用检索向量数据库，提取真实的替代方案再生成语音反馈，确保食品安全与操作的绝对准确性。
-模块 5：工业级可观测性与评测体系 (Observability & LLM-as-a-Judge)
-展示系统维护与迭代的专业素养，这是高级开发岗位的核心加分项。
+---
 
-技术选型：LangSmith / Phoenix + 自定义 Eval 脚本
-设计痛点：在黑盒的大模型交互中，无法定位高延迟节点，也无法量化修改 Prompt 后系统容错率的提升。
-工程落地：链路追踪 (Tracing)：将每一次 LangGraph 状态机跳转、工具调用的输入输出、耗时，以及 RAG 的命中率全部打点记录。
-离线评测 (Evaluation)：构建包含 100 种厨房突发状况（如口齿不清、背景巨响、错误操作）的测试集。使用一个独立的、能力更强的离线 LLM (如 GPT-4o 或 Gemini 1.5 Pro) 作为裁判，批量跑测系统的处理准确率，形成可量化的迭代指标。
+**Phase 2 Current Iteration (completed steps)**
+
+1. **Step 1 complete**: `backend/cooking_agent/` — in-memory recipe state + LangGraph minimal graph (step advancement placeholder logic); `POST /api/cooking/simulate` for integration testing and automation probes (bypasses WebRTC).
+2. **Step 2 complete**: Gemini Live enables `input_audio_transcription`; `ainvoke` graph after transcription is finalized; if `current_step_index` changes, `send_realtime_input(text=…)` injects the `[recipe-state]` sync line (avoiding tight coupling to the missing `system_instruction` hot-update API). Environment variable `COOKING_LIVE_AGENT=0` disables the entire pipeline.
+3. **Step 3 complete (this round)**: Thread-safe recipe template storage; `GET/PUT /api/cooking/recipe`; optional `COOKING_RECIPE_PATH` pointing to a JSON file; LangGraph adds `classify_mishap` node (keyword routing placeholder), injecting `pending_model_hint` + `[correction]` text into Live; `recipes/*.json` examples.
+4. **Step 4 complete**: `cooking_agent/intent_classifier.py` — **`COOKING_INTENT_MODEL` in `.env`** can manually specify a small model (defaults to `gemini-3-flash-preview` when unset) for mishap JSON classification and `remediation_zh`; falls back to keywords on failure or missing key; `COOKING_INTENT_USE_LLM=0` for fully offline operation. `session_store` isolates session state by **`webrtc_id`** (`ensure_session` / `release_session`), aligned with FastRTC `current_context`; `GET /api/cooking/sessions`, `GET /api/cooking/session/{id}` for debugging; `simulate` can accept a `webrtc_id` to do a read-only fork simulation on an existing session (no write-back to Live).
+5. **Step 5 complete**: User progress **v2 snapshot** (`persist_version:2`, including `step_labels` / `steps_detail` / `ingredients`): `save_progress` can still restore after a recipe switch; `POST /api/cooking/bind` + `ensure_session` merges disk state. `GET /api/cooking/tools` (tool definitions), `GET /api/cooking/recipe-catalog` (catalog recipe name list); `tool_advance_step_explicit`, `tool_switch_recipe_by_title` available in `state_tools` / `apply_cooking_tool`.
+6. **Step 6 complete (optional slow path)**: With environment variable **`COOKING_TOOL_ROUTER_LLM=1`**, on Live and **`POST /api/cooking/simulate`** (`llm_tool_router` override available), applies **`generate_content` + function calling** to transcriptions before LangGraph, writes back to State via **`apply_cooking_tool`** (defaults to `switch_recipe_*` only; `COOKING_TOOL_ROUTER_ALLOW_ADVANCE=1` also enables `advance_cooking_step` to avoid duplicate advancement with keyword triggers). Model id: **`COOKING_TOOL_ROUTER_MODEL`**, falls back to **`COOKING_INTENT_MODEL`** then code default if unset.
+7. **Step 7 complete (RAG v0 + eval scaffold + slow path filler)**: With **`COOKING_KNOWLEDGE_RAG=1`**, substitution-type questions first go through **`data/knowledge/kitchen_snippets.json`** keyword search (`knowledge_retrieval.py`), then fall back to the dictionary; **`GET /api/cooking/knowledge/search`** for debugging; **`tests/fixtures/cooking_eval_gold.json`** + **`test_cooking_eval_gold.py`** offline gold-standard regression; **`COOKING_TOOL_ROUTER_FILLER_TEXT`** injects **`[step-hint]`** before the LLM call when Tool Router is enabled; **`COOKING_PROMPT_BREVITY`** tightens Live system instruction word-count preference.
+8. **Step 8 complete (observability + multi-connection index)**: Graph run log **`package_run_for_client`** includes **`llm_tool_delta`** / **`tool_router_checked`** and summary lines; JSONL **`graph_run`** adds **`llm_tool_router_keys`**; LangGraph **`RunnableConfig.metadata`** includes **`llm_tool_router_*`** (Live and simulate); **`GET /api/cooking/user/{user_id}/sessions`** lists `webrtc_id`s currently active and bound within the process; frontend Live debug panel shows router increments.
+9. **Step 9 complete (embedding RAG v1 + judge script + LangSmith sub-chain)**: With **`COOKING_KNOWLEDGE_EMBED=1`**, uses **Gemini `embed_content`** to build **in-process** document vectors and **weighted merge** with keyword hits (no Milvus); **`GET /api/cooking/knowledge/search`** returns **`knowledge_embed_enabled`**; **`cooking_agent/eval_judge.py`** + **`python -m cooking_agent.eval_judge_runner`** (optional **`--llm-judge`**, fixture field **`judge_criteria_zh`**); **`@traceable` "cooking_llm_tool_router"** wraps **`maybe_route_tools_via_llm`** (LangSmith sub-run).
+10. **Next steps**: Vector store persistence / multi-replica sharing, RAG as independent LangSmith node, Phase 3 kitchen noise parameter tuning.
+
+---
+
+### Phase 3: Deep Kitchen Scenario Optimization (Tuning & Edge Cases)
+
+**Goal:** Address the problems of high kitchen noise and overly verbose AI responses.
+
+- **Frontend VAD threshold tuning**: Phase 1 already integrates Silero gating with an optional VAD bypass. This phase targets chopping/range-hood-fan scenarios by tuning model and gating parameters (in coordination with backend `GEMINI_LIVE_ACTIVITY_RMS` etc.) to reduce false triggers and invalid uplink.
+- **System Prompt hard constraints**: Forcefully inject brevity instructions in all context passed to the LLM (e.g., "You are a kitchen assistant. Replies must be under 15 words. Never explain reasoning. Issue instructions directly."), enforcing strict output length limits.
+
+## III. Core Reference Repositories
+
+You can directly fork or clone the following projects to extract the required modules:
+
+**Frontend Interaction & UI Reference**
+- Project: SimonIyamu/Remy-Your-cooking-voice-assistant
+- Link: https://github.com/SimonIyamu/Remy-Your-cooking-voice-assistant
+- Key extractions: React frontend components, microphone state management hooks.
+
+**Recipe State Management & Graph Logic Reference**
+- Project: OmNagvekar/Chef-agent
+- Link: https://github.com/OmNagvekar/Chef-agent
+- Key extractions: The collaboration pattern of **LangGraph fixed workflow + Tool Calling + external knowledge store (e.g., its Neo4j)**; recipe progress and content are **state and graph data**, not "one LangGraph node per cooking step." When adapting, an in-memory dictionary or SQLite can replace Neo4j to reduce latency, but do not mistakenly model business steps as graph topology.
+
+**Low-Latency Audio Streaming Reference**
+- Project: enricollen/fastRTC-voice-agent
+- Link: https://github.com/enricollen/fastRTC-voice-agent
+- Key extractions: Core boilerplate for establishing a WebRTC channel between frontend and backend.
+
+---
+
+## Phase 2: Cooking Agent Architecture Evolution
+
+### Core Goals and Architectural Principles
+
+Phase 1 (open-source project integration) resolved the foundational audio/video channel and data flow issues, producing an MVP (Minimum Viable Product). Phase 2's core goals are **system robustness and agent depth** — by introducing edge computing, async stream control, multi-agent routing, and an observability system, evolving the system from a scripted assistant with "business steps incorrectly coupled to LangGraph topology" to an industrial-grade agent built on "fixed cognitive topology + State / tool-driven" design, capable of handling complex, unexpected kitchen situations.
+
+### Module 1: Edge-Cloud Collaboration and Edge-Side Audio Preprocessing (Edge AI & Local VAD)
+
+Top-tier companies place significant emphasis on conserving compute resources and system performance in extreme physical environments (such as kitchen noise). All noise suppression and filtering should not be entirely delegated to cloud-based LLMs.
+
+- **Technology**: WebAssembly (Wasm) + Silero VAD (lightweight on-device voice activity detection model)
+- **Pain point**: Traditional volume-threshold detection misinterprets chopping sounds or range hood fan noise as user commands, causing frequent transmission of invalid audio, consuming enormous bandwidth and LLM tokens, and making the system "speak gibberish."
+- **Implementation**: Load the Silero VAD Wasm module in the frontend browser/mobile client. The model runs locally on the device, specifically distinguishing human voice from background noise. Only when the on-device model determines "valid human speech" is the FastRTC data stream opened to upload audio frames to the Python backend.
+
+### Module 2: Dynamic Multi-Agent Collaboration and Tool Calling (Multi-Agent & Tool Calling)
+
+Abandon the rigid practice of "drawing cooking steps into LangGraph topology"; **graph topology represents cognitive capability and routing; State represents recipes and progress.**
+
+- **Technology**: LangGraph (fixed topology: classification / tool execution / optional sub-capabilities) + **Native Tool / Function Calling**
+- **Pain point**: Users cooking are highly likely to deviate from the planned recipe (e.g., missing ingredients, operational errors, last-minute recipe switch). Using "changing graph nodes" to express business changes leads to topology bloat, state lock-in, and deadlocks.
+- **Implementation**: Build the main reasoning flow in LangGraph. Abstract all kitchen operations as **independently callable tools** (e.g., `search_substitute_ingredient`, `recalculate_timer`, `switch_recipe`, `adjust_recipe_for_error`). When the LLM detects a deviation or anomaly, it intercepts the normal "advance current step only" path and **executes external functions via Tool Calling**; tool outputs are used to **dynamically update context variables in the global State** (recipe name, step index, hint fields, etc.), while **the underlying graph nodes and edges remain static**, thereby avoiding logic deadlocks caused by ad-hoc requirements.
+
+### Module 3: Async Architecture for Zero-Perceived-Latency (Zero-Perceived-Latency Design)
+
+Addresses the physical latency inevitably introduced by Tool Calling, demonstrating exceptional engineering control over user experience (UX).
+
+- **Technology**: Semantic Routing + Async Streaming + Optimistic Prefetching
+- **Pain point**: Complex agent chains and database lookups introduce 1–3 seconds of physical latency, causing severe "dead silence" in purely voice-based interactions.
+- **Implementation**:
+  - **Fast/slow path routing**: Build an intent classifier. Basic instructions take the "fast path" (direct real-time audio interaction with the multimodal LLM); complex queries (requiring database lookup or plan modification) take the "slow path" (awakening the background Agent).
+  - **Async bridge phrases**: When a request enters the slow path, the system triggers a pre-recorded audio phrase within 500 ms (e.g., "Sure, let me look up a remedy for you…"), masking the actual time spent by the background Agent querying the database.
+  - **State prefetching**: Use LangGraph to predict what problems the user may encounter next and proactively inject relevant cooking knowledge into the current LLM's context cache, converting some future "slow path" requests into "fast path."
+
+### Module 4: External Knowledge Base and Retrieval Augmentation (RAG & Vector Database)
+
+Transform the general-purpose LLM into a domain-specific vertical system with professional knowledge, eliminating hallucination.
+
+- **Technology**: Milvus Lite / Qdrant (lightweight vector database) + Text Embeddings
+- **Pain point**: The LLM's built-in cooking knowledge may be inaccurate, or it may hallucinate when faced with specific high-rated recipes, providing incorrect heat or ratio guidance.
+- **Implementation**: Chunk and vectorize professional cooking guides and recipe-specific FAQs into the database. When a user asks "what if I don't have basil?", the Agent retrieves the vector database via tool call, extracts genuine substitution options, then generates a voice response — ensuring food safety and absolute operational accuracy.
+
+### Module 5: Industrial-Grade Observability and Evaluation System (Observability & LLM-as-a-Judge)
+
+Demonstrates professional competence in system maintenance and iteration — a core differentiator for senior engineering roles.
+
+- **Technology**: LangSmith / Phoenix + custom eval scripts
+- **Pain point**: In black-box LLM interactions, it is impossible to pinpoint high-latency nodes or quantify improvements in error tolerance after prompt changes.
+- **Implementation**:
+  - **Distributed tracing**: Record every LangGraph state machine transition, tool call inputs/outputs, latency, and RAG hit rate.
+  - **Offline evaluation**: Build a test set containing 100 types of kitchen emergencies (e.g., unclear speech, loud background noise, incorrect operations). Use a standalone, higher-capability offline LLM (e.g., GPT-4o or Gemini 1.5 Pro) as a judge to batch-evaluate the system's handling accuracy, producing quantifiable iteration metrics.

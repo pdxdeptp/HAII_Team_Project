@@ -1,86 +1,96 @@
-# 烹饪语音助手 — 架构真理源（Source of Truth）
+# Cooking Voice Assistant — Architecture Source of Truth
 
-本文档定义本工业级 Demo 的技术栈、分层边界与演进计划。后续实现与评审均以本文为准；如有变更，须先更新本文再改代码。
-详细的阶段性开发步骤与模块落地指南，请参考 docs/DEVELOPMENT_PLAN.md
+This document defines the technical stack, layer boundaries, and evolution plan for this production-grade demo. All subsequent implementation and review should follow this document as the authoritative reference; any changes must be reflected here before modifying code.
+For detailed phase-by-phase development steps and module implementation guidance, see docs/DEVELOPMENT_PLAN.md
 
-## 1. 项目目标（Phase 1 MVP）
+## 1. Project Goal (Phase 1 MVP)
 
-建立端到端可演示的「语音进 → 低延迟双向音频 → 多模态推理 → 语音出」闭环，并为后续 RAG、可观测性与快慢轨分流预留清晰扩展点。
+Establish an end-to-end demonstrable loop of "voice in → low-latency bidirectional audio → multimodal reasoning → voice out," with clear extension points reserved for subsequent RAG, observability, and fast/slow path routing.
 
-## 2. 核心技术栈与三层架构
+## 2. Core Tech Stack and Three-Layer Architecture
 
-| 层级 | 职责 | 技术选型 |
-|------|------|----------|
-| **前端（Client）** | 采集/播放音频、边缘侧语音活动检测与降噪、WebRTC 建连与 UI | React、HTML5、**WebRTC**；**Silero VAD** 经 **`@ricky0123/vad-web`**（ONNX + onnxruntime-web）在浏览器侧门控上行，并带门控前后波形与上行状态指示 |
-| **传输层（Transport）** | 全双工、低延迟音频流中继与信令配合 | **FastRTC**（与后端 FastRTC 栈对齐，负责媒体路径与实时性） |
-| **中间件 / 业务大脑（Middleware）** | 会话状态、工具调用编排、路由与业务策略 | **Python（asyncio）** + **LangGraph**。采用 **Agentic Tool-Calling（ReAct）** 架构：**LangGraph 的图拓扑固定不变**，节点严格抽象为「认知功能」（如意图分类器、工具执行器），**严禁**将具体烹饪步骤（如「切洋葱」）建模为图节点。所有业务状态（当前菜谱、步骤进度等）统一放在 **State Payload（JSON 形态）** 中，由大模型经 **原生 Tool Calling** 调用后端工具函数动态读写与覆写。 |
-| **推理引擎（AI Engine）** | 端到端语音理解与生成 | **Gemini Multimodal Live API**（直接语音交互，减少自建 ASR/TTS 链路的复杂度与延迟） |
+| Layer | Responsibility | Technology |
+|-------|---------------|------------|
+| **Frontend (Client)** | Capture/play audio, edge-side voice activity detection and noise suppression, WebRTC connection and UI | React, HTML5, **WebRTC**; **Silero VAD** via **`@ricky0123/vad-web`** (ONNX + onnxruntime-web) gates uplink audio in the browser, with pre/post-gate waveforms and uplink status indicators |
+| **Transport Layer** | Full-duplex, low-latency audio stream relay and signaling | **FastRTC** (aligned with the backend FastRTC stack, responsible for media path and real-time delivery) |
+| **Middleware / Business Brain** | Session state, tool call orchestration, routing, and business logic | **Python (asyncio)** + **LangGraph**. Uses an **Agentic Tool-Calling (ReAct)** architecture: **LangGraph's graph topology is fixed**, with nodes strictly abstracted as "cognitive functions" (e.g., intent classifier, tool executor). It is **strictly forbidden** to model concrete cooking steps (e.g., "chop onion") as graph nodes. All business state (current recipe, step progress, etc.) lives in a **State Payload (JSON)**, dynamically read and written by the model via **native Tool Calling**. |
+| **AI Engine** | End-to-end speech understanding and generation | **Gemini Multimodal Live API** (direct voice interaction, reducing complexity and latency of custom ASR/TTS pipelines) |
 
-**依赖关系（逻辑自上而下）：**  
-Client ↔ Transport ↔ Middleware ↔ AI Engine（Middleware 持有与 Gemini Live 的会话与鉴权，不将密钥暴露给浏览器）。
+**Dependency direction (top to bottom):**
+Client ↔ Transport ↔ Middleware ↔ AI Engine (Middleware holds the Gemini Live session and credentials; keys are never exposed to the browser).
 
-**区分业务数据与控制流：** 菜谱步骤、食材列表等是 **状态字段**，不是 LangGraph 里的「一步一个节点」。参考 **Chef-agent** 类实践时，应理解为：**固定拓扑的工作流 + 工具（Tools）+ 外部知识存储（如其 Neo4j 知识图谱）** 共同承载菜谱数据与动态更新，而不是把「切洋葱 → 炒牛肉」画成物理图节点。
+**Separating business data from control flow:** Recipe steps and ingredient lists are **state fields**, not "one node per step" in LangGraph. When referencing **Chef-agent**-style practices, understand it as: **fixed-topology workflow + tools + external knowledge store (e.g., its Neo4j graph)** jointly managing recipe data and dynamic updates — not mapping "chop onion → stir-fry beef" as physical graph nodes.
 
-## 3. 快慢轨分流机制（设计约束）
+## 3. Fast/Slow Path Routing (Design Constraint)
 
-为同时满足「极低延迟的语音对话」与「可接受延迟的复杂任务」，采用双轨策略：
+To simultaneously satisfy "ultra-low-latency voice dialogue" and "acceptable-latency complex tasks," a dual-track strategy is used:
 
-- **快轨（Hot path）**  
-  - 路径：浏览器 WebRTC 上行 → FastRTC → Middleware 轻量逻辑 → Gemini Multimodal Live。  
-  - 目标：对话连贯性、打断与 barge-in 友好；避免在热路径上做重检索或长链路工具编排。  
-  - Silero VAD（Wasm）仅在客户端侧抑制静音/噪声段的上传，减轻快轨负载。
+- **Fast path (Hot path)**
+  - Route: Browser WebRTC uplink → FastRTC → lightweight Middleware logic → Gemini Multimodal Live.
+  - Goal: Conversational continuity, barge-in friendly; avoid heavy retrieval or long-chain tool orchestration on the hot path.
+  - Silero VAD (Wasm) suppresses silent/noisy segments on the client side only, reducing fast-path load.
 
-- **慢轨（Cold path）**  
-  - 路径：经 **意图分类 / 路由节点** 判定为「需检索 / 需多步规划 / 需外部 API」的请求，进入 **拓扑固定的** LangGraph 流程（工具调用、检索、写记忆等认知节点）；菜谱进度本身仍只在 **State** 中更新。  
-  - 结果通过约定通道合并回会话（例如结构化摘要再交给 Live 会话播报，或异步推送前端状态；具体合并策略在实现阶段在本文第 5 节补充版本号）。
+- **Slow path (Cold path)**
+  - Route: Requests classified by the **intent classifier / router node** as "needs retrieval / multi-step planning / external API" enter the **fixed-topology** LangGraph flow (tool calls, retrieval, memory writes, and other cognitive nodes); recipe progress itself is still only updated in **State**.
+  - Results are merged back into the session via an agreed channel (e.g., a structured summary handed to the Live session for narration, or async push to the frontend; specific merge strategy to be detailed in Section 5 when implemented).
 
-- **原则**  
-  - 快轨默认不阻塞在慢轨；慢轨结果需有超时与降级（例如返回简短口头说明「正在查菜谱」）。  
-  - 分类与路由负责把请求交给合适的 **工具与节点**，图拓扑保持稳定，便于测试与观测（LangSmith 等）。
+- **Principles**
+  - The fast path does not block on the slow path by default; slow path results must have timeouts and fallbacks (e.g., return a brief verbal acknowledgment such as "checking the recipe").
+  - Classification and routing are responsible for directing requests to the appropriate **tools and nodes**; graph topology remains stable for testability and observability (LangSmith, etc.).
 
-- **当前实现（Middleware）**  
-  - **`cooking_agent/slow_track_router.py`**：在 **`COOKING_SLOW_PATH_GATE=1`**（默认）且 **`COOKING_TOOL_ROUTER_LLM=1`** 时，仅当 **`needs_slow_track`** 为真才调用 Tool Router LLM；否则跳过 Router，避免「同一句既快答又长答」。判定顺序：关键词 / 部分转写（可配置 debounce）→ 可选小模型 JSON（**`COOKING_SLOW_ROUTER_USE_LLM`**）。  
-  - **`GeminiLivePassthroughHandler`**：需要慢轨时经 **`send_realtime_input`** 下发 **`[慢轨]`** 行（**`format_slow_track_hold_message`**），引导 Live 本回合只输出短填充语；LangGraph 仍照常跑，结果仍经 **`[菜谱状态]`** 等通道对齐。  
-  - **`POST /api/cooking/simulate`** 返回 **`needs_slow_track`**、**`slow_path_gate`** 便于联调。  
-  - **产品预期**：上述为 **指令层** 协调；若模型在收到 **`[慢轨]`** 前已从音频起话，仍可能出现极短抢先语音，属 Live 双通道时序限制。
+- **Current Implementation (Middleware)**
+  - **`cooking_agent/slow_track_router.py`**: When **`COOKING_SLOW_PATH_GATE=1`** (default) and **`COOKING_TOOL_ROUTER_LLM=1`**, the Tool Router LLM is only called when **`needs_slow_track`** is true; otherwise the Router is skipped to avoid "both a fast and a slow answer for the same utterance." Detection order: keywords / partial transcription (configurable debounce) → optional small-model JSON (**`COOKING_SLOW_ROUTER_USE_LLM`**).
+  - **`GeminiLivePassthroughHandler`**: When the slow path is needed, sends a **`[slow-track]`** line via **`send_realtime_input`** (**`format_slow_track_hold_message`**), directing Live to output only a short filler phrase this turn; LangGraph still runs normally and results are synchronized via **`[recipe-state]`** and other channels.
+  - **`POST /api/cooking/simulate`** returns **`needs_slow_track`** and **`slow_path_gate`** for integration testing.
+  - **Product note**: The above is **instruction-layer** coordination. If the model has already started speaking from audio before receiving **`[slow-track]`**, a very brief pre-emptive audio fragment may still occur — this is a Live dual-channel timing limitation.
 
-- **原生 Live 工具（可选）**  
-  - 环境变量 **`COOKING_LIVE_NATIVE_TOOLS=1`** 时，在 **`live.connect`** 的 **`tools`** 中注册与 **`cooking_tools`** 一致的函数声明；服务端下发 **`tool_call`** 时，中间件 **`apply_cooking_tool`** 更新 State，再 **`send_tool_response`** 把结构化 **`session`** 快照交回模型，由其生成**一条**连贯语音（是否严格先于语音由模型与 API 行为决定，非客户端可完全保证）。  
-  - 此模式下 Live 热路径**不再**调用独立的 **`generate_content`** Tool Router，也**不**发 **`[慢轨]`**；LangGraph 仍跑 mishap / tool hints，但**跳过**与 Live 工具重复的换菜 utterance 与关键词推进，避免双轨重复改 State。
+- **Native Live Tools (optional)**
+  - When **`COOKING_LIVE_NATIVE_TOOLS=1`**, function declarations consistent with **`cooking_tools`** are registered in the **`tools`** field of **`live.connect`**. When the server sends a **`tool_call`**, the middleware **`apply_cooking_tool`** updates State, then **`send_tool_response`** returns a structured **`session`** snapshot to the model, which generates **one** coherent voice response (whether strictly before the audio is determined by model and API behavior, not fully guaranteed by the client).
+  - In this mode, the Live hot path **no longer** calls the standalone **`generate_content`** Tool Router and does **not** send **`[slow-track]`**; LangGraph still runs mishap / tool hints but **skips** recipe-switch utterances and keyword advancement that would duplicate the Live tools, to avoid double-updating State.
 
-## 4. RAG（检索增强生成）计划
+## 4. RAG (Retrieval-Augmented Generation) Plan
 
-- **目标**：在慢轨中提供菜谱步骤、食材替代、安全提示（过敏、生熟）等可引用知识，减少幻觉。  
-- **数据形态（规划）**：文档块 + 元数据（菜系、标签、来源）；向量库与解析管道部署在 Middleware 侧或可内网访问的服务，**不向浏览器暴露索引凭证**。  
-- **接入点**：LangGraph 子图中独立节点（ingest/query/rerank），由 Supervisor 在「知识密集型」意图下切入。  
-- **与 Live 的关系**：检索结果经压缩与引用片段校验后再进入模型上下文或用于生成播报稿，避免过长上下文拖慢快轨。  
-- **已落地（v0 + v1）**：`backend/data/knowledge/kitchen_snippets.json` + `cooking_agent/knowledge_retrieval.py`（**关键词命中计分**）；**`COOKING_KNOWLEDGE_EMBED=1`** 时 `cooking_agent/knowledge_embed.py` 用 **Gemini `embed_content`** 在进程内缓存块向量并与关键词分**合并排序**（仍无外部向量库）。`COOKING_KNOWLEDGE_RAG=1` 时 `tool_hints` 走检索；`GET /api/cooking/knowledge/search` 供调试。
+- **Goal**: Provide citable knowledge on the slow path — recipe steps, ingredient substitutions, safety warnings (allergies, raw/cooked food) — to reduce hallucination.
+- **Data format (planned)**: Document chunks + metadata (cuisine type, tags, source); vector store and parsing pipeline deployed on the Middleware side or an intranet-accessible service, **never exposing index credentials to the browser**.
+- **Integration point**: Independent nodes (ingest/query/rerank) in a LangGraph subgraph, activated by the Supervisor for "knowledge-intensive" intents.
+- **Relationship to Live**: Retrieved results are compressed and citation-verified before entering the model context or being used to generate a narration script, avoiding overly long contexts that slow down the fast path.
+- **Implemented (v0 + v1)**: `backend/data/knowledge/kitchen_snippets.json` + `cooking_agent/knowledge_retrieval.py` (**keyword hit scoring**); when **`COOKING_KNOWLEDGE_EMBED=1`**, `cooking_agent/knowledge_embed.py` uses **Gemini `embed_content`** to build in-process chunk vectors and **merge-sorts** them with keyword scores (still no external vector store). When `COOKING_KNOWLEDGE_RAG=1`, `tool_hints` goes through retrieval; `GET /api/cooking/knowledge/search` is available for debugging.
 
-## 5. LangSmith 可观测性计划
+## 5. LangSmith Observability Plan
 
-- **范围**：LangGraph 各认知节点、意图/路由决策、工具调用与错误；可选关联会话 ID 与匿名化用户标识。  
-- **目标**：延迟分布、失败率、路由命中率、RAG 命中率与空检索比例；支持回放与 Prompt/图版本对比。  
-- **实施要点**：在 Middleware 中统一配置追踪与采样率；密钥来自环境变量；**禁止**将追踪密钥下发至前端。  
-- **已落地（Phase 2 图）**：`backend/cooking_agent/tracing.py` 在加载 `.env` 后调用 `init_langsmith_tracing()`；`LANGCHAIN_TRACING_V2=true` 且配置 `LANGCHAIN_API_KEY`（或 `LANGSMITH_API_KEY`）后，LangGraph 的 `astream` / `ainvoke` 通过传入的 `RunnableConfig`（tags、metadata、run_name）将烹饪图运行上报至 LangSmith（项目名默认 `LANGCHAIN_PROJECT=cooking-assistant`）。metadata 另含 **`llm_tool_router_*`**（Live 与 simulate）。**`maybe_route_tools_via_llm`** 使用 LangSmith **`@traceable(name="cooking_llm_tool_router")`**，在总 run 下形成子链 span（需 tracing 开启）。  
-- **LangGraph Studio（本地）**：`backend/langgraph.json` 将图 id `cooking` 指向 `cooking_agent/studio_graph.py:graph`（与生产同源 `build_cooking_graph()` 编译结果）。在 `backend/` 执行 `pip install 'langgraph-cli[inmem]'` 后运行 `langgraph dev`，按 CLI 输出的 Studio URL（`baseUrl` 指向本机 API）打开图调试界面。
+- **Scope**: All LangGraph cognitive nodes, intent/routing decisions, tool calls, and errors; optionally linked to session IDs and anonymized user identifiers.
+- **Goal**: Latency distribution, failure rates, routing hit rate, RAG hit rate and empty-retrieval ratio; supports playback and Prompt/graph version comparison.
+- **Implementation**: Centralized tracing and sampling rate configuration in Middleware; keys from environment variables; **strictly forbidden** to send tracing keys to the frontend.
+- **Implemented (Phase 2 graph)**: `backend/cooking_agent/tracing.py` calls `init_langsmith_tracing()` after loading `.env`; with `LANGCHAIN_TRACING_V2=true` and `LANGCHAIN_API_KEY` (or `LANGSMITH_API_KEY`) configured, LangGraph's `astream` / `ainvoke` reports cooking graph runs to LangSmith via `RunnableConfig` (tags, metadata, run_name) (default project name `LANGCHAIN_PROJECT=cooking-assistant`). Metadata also includes **`llm_tool_router_*`** (Live and simulate). **`maybe_route_tools_via_llm`** uses LangSmith **`@traceable(name="cooking_llm_tool_router")`** to form a sub-chain span under the parent run (requires tracing enabled).
+- **LangGraph Studio (local)**: `backend/langgraph.json` maps graph id `cooking` to `cooking_agent/studio_graph.py:graph` (compiled from the same `build_cooking_graph()` source as production). After running `pip install 'langgraph-cli[inmem]'` in `backend/`, run `langgraph dev` and open the Studio URL printed by the CLI (`baseUrl` points to the local API).
 
-## 6. 安全与配置（跨层）
+## 6. Recipe Library
 
-- 所有 API 密钥、Gemini 与 LangSmith 凭据仅存在于服务端环境或密钥管理服务。  
-- WebRTC 信令与 TURN/STUN 配置通过受控端点下发，遵循最小权限。  
-- 输入校验、速率限制与错误消息脱敏由 Middleware 强制执行（与 `.cursor/rules` 中安全规范一致）。
+The Recipe Library is a complete feature module delivered in Phase 2. It supports loading, editing, and AI-assisted generation of recipes within a session, with persistence to JSON files for reuse across sessions.
 
-## 7. 仓库布局（Phase 1 闭环 + Phase 2 入口）
+- **Backend modules**: `cooking_agent/recipe_schema.py` (data structure definitions), `recipe_store.py` (in-memory and JSON file read/write), `recipe_catalog.py` (catalog index and search), `recipe_ai.py` (`generate_recipe_from_prompt` / `refine_recipe_payload`, calling Gemini `generate_content`), `recipe_bilingual.py` (bilingual file dictionary parsing), `recipe_translate.py` (translation pipeline), `recipe_files.py` (file I/O + bilingual/translation composition).
+- **REST API**: `GET/POST /api/cooking/library` (list/create); `GET/PUT/DELETE /api/cooking/library/item` (read/update/delete a single item); `POST /api/cooking/library/ai/generate` (natural language description → Gemini generates a structured recipe); `POST /api/cooking/library/ai/refine` (AI refinement of an existing recipe).
+- **Frontend**: `src/kitchen/RecipeLibraryPanel.tsx` (browse and select recipes), `RecipeEditor.tsx` (recipe editor), `RecipeSetup.tsx` (session start recipe selection entry), `recipeTypes.ts` (type definitions).
+- **Relationship to the voice stream**: After the user selects a recipe in the UI, the frontend calls `POST /api/cooking/bind` to bind the `webrtc_id` to the recipe; the backend `ensure_session` loads the recipe content into Session State and synchronizes the Gemini Live session by injecting a `[recipe-state]` line via `send_realtime_input`. AI generation and refinement are performed server-side with Gemini; keys are never sent to the frontend.
 
-- `frontend/`：Vite + React；`src/voice/`（`gatedMic.ts` Silero 门控、`VoiceConsole.tsx`、`UplinkStatusBar.tsx`、`WaveformStrip.tsx`）、`src/webrtc/fastrtcClient.ts`。  
-- `backend/`：FastAPI（`GET/PUT /api/cooking/recipe`、`GET /api/cooking/tools`、`GET /api/cooking/recipe-catalog`、`GET /api/cooking/knowledge/search`、`GET /api/cooking/sessions`、`GET /api/cooking/user/{user_id}/sessions`、`GET /api/cooking/session/{webrtc_id}`、simulate）；**`python -m cooking_agent.eval_judge_runner`**（金标准 + 可选 `--llm-judge`）；`gemini_live_handler.py`（`webrtc_id` → `session_store` 独占状态；Live 转写 → 可选 **`tool_call_router`**（`COOKING_TOOL_ROUTER_LLM`）与可选 **`COOKING_TOOL_ROUTER_FILLER_TEXT`** → LangGraph → `[菜谱状态]` / `[纠错]`；换菜时强同步 + 本地 `system_prompt` 刷新）；`cooking_agent/`（`intent_classifier`、`tool_call_router`、`knowledge_retrieval`、`recipe_catalog`、`cooking_tools` / `state_tools`、`session_store`、用户进度 `persistence` v2、`graph` 固定拓扑含 `resolve_recipe_intent`、`studio_graph.py`、`recipe_store`）；`data/knowledge/`；`langgraph.json` + `pyproject.toml`（Studio / 可编辑安装）；`recipes/*.json`。  
-- `backend/tests/`：`test_audio_utils.py`、`test_audio_pipeline.py` 等。  
-- `docs/`：本文件与 `DEVELOPMENT_PLAN.md`。
+## 7. Security and Configuration (Cross-layer)
 
-**外部参考（不克隆进仓库）：** 为避免第三方完整源码进入工作区、污染 Cmd+Enter 代码库检索与上下文，**禁止**在本仓库内物理存放大型参考项目。需要对标实现时，在 Composer 中使用 **@Web** 或粘贴具体文件/提交级 **GitHub 链接** 按需查阅，例如（仅作书签，非依赖）：  
-[Remy（UI）](https://github.com/SimonIyamu/Remy-Your-cooking-voice-assistant) · [fastRTC-voice-agent（音频流）](https://github.com/enricollen/fastRTC-voice-agent) · [Chef-agent（图逻辑）](https://github.com/OmNagvekar/Chef-agent)
+- All API keys, Gemini, and LangSmith credentials exist only in server-side environments or secret management services.
+- WebRTC signaling and TURN/STUN configuration is delivered through controlled endpoints following the principle of least privilege.
+- Input validation, rate limiting, and error message sanitization are enforced by the Middleware (consistent with security standards in `.cursor/rules`).
+
+## 8. Repository Layout (Phase 1 complete + Phase 2 entry points)
+
+- `frontend/`: Vite + React; `src/voice/` (`gatedMic.ts` Silero gate, `VoiceConsole.tsx`, `UplinkStatusBar.tsx`, `WaveformStrip.tsx`), `src/webrtc/fastrtcClient.ts`; `src/kitchen/` (`RecipeEditor.tsx`, `RecipeLibraryPanel.tsx`, `RecipeSetup.tsx`, `recipeTypes.ts` — recipe library editing and browsing UI); `src/i18n/` (i18n support: `LocaleContext.tsx`, `messages.ts`, `types.ts`).
+- `backend/`: FastAPI (`GET/PUT /api/cooking/recipe`, `GET /api/cooking/tools`, `GET /api/cooking/recipe-catalog`, `GET /api/cooking/catalog-recipe` (single item detail), `GET /api/cooking/knowledge/search`, `GET /api/cooking/sessions`, `GET /api/cooking/user/{user_id}/sessions`, `GET /api/cooking/session/{webrtc_id}`, `GET /api/cooking/session/{webrtc_id}/live-feed`, `GET /api/cooking/session/{webrtc_id}/graph-log`, recipe library CRUD `GET/POST /api/cooking/library`, `GET/PUT/DELETE /api/cooking/library/item`, `POST /api/cooking/library/ai/generate`, `POST /api/cooking/library/ai/refine`, `POST /api/cooking/bind`, simulate); **`python -m cooking_agent.eval_judge_runner`** (gold-standard regression + optional `--llm-judge`); `gemini_live_handler.py` (`webrtc_id` → `session_store` exclusive state; Live transcription → optional **`tool_call_router`** (`COOKING_TOOL_ROUTER_LLM`) and optional **`COOKING_TOOL_ROUTER_FILLER_TEXT`** → LangGraph → `[recipe-state]` / `[correction]`; forced sync + local `system_prompt` refresh on recipe switch); `cooking_agent/` (`intent_classifier`, `tool_call_router`, `knowledge_retrieval`, `recipe_catalog`, `cooking_tools` / `state_tools`, `session_store`, user progress `persistence` v2, `graph` fixed topology with `resolve_recipe_intent`, `studio_graph.py`, `recipe_store`; recipe library: `recipe_ai`, `recipe_bilingual`, `recipe_translate`, `recipe_files`, `recipe_schema`; utilities: `graph_trace`, `transcription_accumulator`, `live_file_logger`, `live_native_tools`, `prompts`); `data/knowledge/`; `langgraph.json` + `pyproject.toml` (Studio / editable install); `recipes/*.json`.
+- `backend/tests/`: pytest suite (`test_audio_utils.py`, `test_audio_pipeline.py`, `test_cooking_graph.py`, `test_recipe_library_api.py`, and 20+ other test files).
+- `docs/`: This file and `DEVELOPMENT_PLAN.md`.
+- `playground/`: Standalone experiment scripts; does not affect the main application.
+
+**External references (not cloned into the repository):** To prevent third-party source code from polluting the workspace and Cmd+Enter codebase search context, **do not** physically store large reference projects in this repository. When referencing implementations, use **@Web** in Composer or paste specific file/commit-level **GitHub links** as needed. The following are bookmarks only, not dependencies:  
+[Remy (UI)](https://github.com/SimonIyamu/Remy-Your-cooking-voice-assistant) · [fastRTC-voice-agent (audio stream)](https://github.com/enricollen/fastRTC-voice-agent) · [Chef-agent (graph logic)](https://github.com/OmNagvekar/Chef-agent)
 
 ---
 
-**文档版本**：1.1（Gemini 嵌入 RAG v1 进程内；eval_judge_runner + judge_criteria_zh；Tool Router `@traceable` 子链）  
-**最后更新**：以仓库内 git 或人工修订为准。
+**Document version**: 1.2 (added Recipe Library module and APIs; updated repository layout to full Phase 2 state)  
+**Last updated**: See repository git history or manual revision.
