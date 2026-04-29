@@ -143,3 +143,10 @@ Some integration tests require a valid API key — see individual test files for
 
 - **Do not** commit `.env`, API keys, or LangSmith credentials to Git.
 - Use only `*.example` files as templates; each team member maintains their own `backend/.env` and `frontend/.env.local`.
+
+
+## Contribution:
+
+Chyi-Jiunn: Defined the project concept and user scenarios, co-designed the system architecture, authored the project report documentation, and led the presentation.
+
+Bowen: Co-designed and implemented the system backend API, real-time audio pipeline, LLM agent, and frontend voice interface, and led the pilot study.
