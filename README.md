@@ -9,7 +9,7 @@ https://drive.google.com/file/d/1jn1-XJPyFODIUZPwpGhQ19QfGzYY4_Cq/view?usp=shari
 
 ## Course Project Notes
 
-### Open-Source References & Original Code
+### Open-Source References 
 
 This project was built from scratch with Cursor. No open-source code was directly imported or copied. The following repositories were used as architectural references and design inspiration only:
 
@@ -18,16 +18,6 @@ This project was built from scratch with Cursor. No open-source code was directl
 | [SimonIyamu/Remy-Your-cooking-voice-assistant](https://github.com/SimonIyamu/Remy-Your-cooking-voice-assistant) | Visual design concepts for VAD state indicators and voice console UI layout |
 | [enricollen/fastRTC-voice-agent](https://github.com/enricollen/fastRTC-voice-agent) | Reference pattern for bridging FastRTC with a Python backend and Gemini |
 | [OmNagvekar/Chef-agent](https://github.com/OmNagvekar/Chef-agent) | Reference for LangGraph fixed-topology + tool calling architecture (cooking state as data, not nodes) |
-
-** Key components implemented from scratch: **
-
-- **Frontend**: React 19 + Vite app with Silero VAD gated microphone (`gatedMic.ts`), three-channel waveform visualizer, uplink status bar, and a full recipe library UI (`src/kitchen/`)
-- **Backend**: FastAPI server with FastRTC WebRTC integration, Gemini Multimodal Live bidirectional audio streaming, and 20+ REST endpoints
-- **LangGraph cooking agent**: Fixed-topology state machine (`graph.py`) with intent classification, mishap detection, keyword-based and LLM-based tool routing, and slow/fast path coordination
-- **Recipe Library**: Full CRUD API + AI-powered recipe generation and refinement via Gemini (`recipe_ai.py`, `recipe_files.py`, etc.)
-- **RAG (in-process)**: Keyword-scored retrieval (`knowledge_retrieval.py`) with optional Gemini embedding layer (`knowledge_embed.py`); no external vector database
-- **Observability**: LangSmith tracing integration with `@traceable` spans and `RunnableConfig` metadata
-- **Evaluation**: Gold-standard regression harness (`eval_judge_runner.py`) with optional LLM-as-judge scoring
 
 ---
 
@@ -70,6 +60,15 @@ When the user tried to rationalize eating burnt food (citing food-waste concerns
 | Frontend | React 19, Vite 8, FastRTC client, Silero VAD (`@ricky0123/vad-web`) |
 | Backend | Python 3.11+, FastAPI, FastRTC, `google-genai`, LangGraph, LangChain Core |
 | Real-time voice | Gemini Multimodal Live (native audio in/out) |
+
+- **Frontend**: React 19 + Vite app with Silero VAD gated microphone (`gatedMic.ts`), three-channel waveform visualizer, uplink status bar, and a full recipe library UI (`src/kitchen/`)
+- **Backend**: FastAPI server with FastRTC WebRTC integration, Gemini Multimodal Live bidirectional audio streaming, and 20+ REST endpoints
+- **LangGraph cooking agent**: Fixed-topology state machine (`graph.py`) with intent classification, mishap detection, keyword-based and LLM-based tool routing, and slow/fast path coordination
+- **Recipe Library**: Full CRUD API + AI-powered recipe generation and refinement via Gemini (`recipe_ai.py`, `recipe_files.py`, etc.)
+- **RAG (in-process)**: Keyword-scored retrieval (`knowledge_retrieval.py`) with optional Gemini embedding layer (`knowledge_embed.py`); no external vector database
+- **Observability**: LangSmith tracing integration with `@traceable` spans and `RunnableConfig` metadata
+- **Evaluation**: Gold-standard regression harness (`eval_judge_runner.py`) with optional LLM-as-judge scoring
+
 
 ## Quick Start
 
