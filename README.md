@@ -142,8 +142,6 @@ Some integration tests require a valid API key — see individual test files for
 ## Security Notes
 
 - **Do not** commit `.env`, API keys, or LangSmith credentials to Git.
-- Use only `*.example` files as templates; each team member maintains their own `backend/.env` and `frontend/.env.local`.
-
 
 ## Contribution:
 
